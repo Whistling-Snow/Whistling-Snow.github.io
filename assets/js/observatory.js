@@ -31,7 +31,28 @@ window.WhistlingSnowModules.observatory=function(ctx){
   function indexAt(e){const point=chart.createSVGPoint();point.x=e.clientX;point.y=e.clientY;const matrix=chart.getScreenCTM();const xx=matrix?point.matrixTransform(matrix.inverse()).x:L;return Math.max(0,Math.min(rows.length-1,Math.round((xx-L)/plotW*(rows.length-1))))}chart.addEventListener('pointermove',e=>{select(indexAt(e))});
   const choose=el('input');choose.type='range';choose.min='0';choose.max=String(rows.length-1);choose.value=choose.max;choose.setAttribute('aria-label',tr('选择统计日期','Select statistics date'));choose.addEventListener('input',()=>select(Number(choose.value)));chart.addEventListener('click',e=>{choose.value=String(indexAt(e));select(Number(choose.value))});box.append(chart,choose,detail);select(rows.length-1);return box;
  }
- function frost(rows,key){const box=el('div',null,'obs-frost'),max=Math.max(1,...rows.map(r=>Number(r[key]||0)));const grid=el('div',null,'obs-frost-grid');const lead=rows.length?((new Date(rows[0].date+'T00:00:00Z').getUTCDay()+6)%7):0;grid.style.gridTemplateColumns=`repeat(${Math.max(1,Math.ceil((rows.length+lead)/7))},var(--obs-tile))`;for(let i=0;i<lead;i++)grid.append(el('span'));const detail=el('p',tr('选择霜纹查看日期。','Select a tile for its date.'),'obs-note');for(const r of rows){const v=r[key],b=btn('',()=>{detail.textContent=r.date+' · '+(v==null?tr('未采集 / 未知','Not collected / unknown'):number(v))});b.className='obs-frost-cell';b.dataset.level=v==null?'unknown':String(v===0?0:Math.min(4,Math.ceil(v/max*4)));b.title=r.date+' · '+(v==null?'—':number(v));b.setAttribute('aria-label',b.title);grid.append(b)}box.append(grid,detail);return box}
+ function frost(rows,key){
+  const box=el('div',null,'obs-frost'),start=window.WhistlingSnowModules.config.analyticsStartDate;
+  const value=r=>r[key]==null||(start&&r.date<start&&Number(r[key])===0)?null:r[key];
+  const max=Math.max(1,...rows.map(r=>Number(value(r)||0))),short=rows.length<=7;
+  const level=v=>v==null?'unknown':String(v===0?0:Math.min(4,Math.ceil(v/max*4)));
+  const grid=el('div',null,'obs-frost-grid '+(short?'obs-frost-week':'obs-frost-calendar'));
+  const lead=short?0:rows.length?((new Date(rows[0].date+'T00:00:00Z').getUTCDay()+6)%7):0;
+  const cols=short?Math.max(1,rows.length):Math.max(1,Math.ceil((rows.length+lead)/7));
+  grid.style.gridTemplateColumns=`repeat(${cols},var(--obs-tile))`;
+  const range=el('p',rows.length?rows[0].date+' — '+rows.at(-1).date:'','obs-frost-range');
+  const detail=el('p',tr('选择霜纹查看日期。','Select a tile for its date.'),'obs-note obs-frost-detail');detail.setAttribute('role','status');
+  for(let i=0;i<lead;i++)grid.append(el('span'));
+  const label=v=>v==null?tr('未采集 / 未知','Not collected / unknown'):number(v);
+  for(const [i,r] of rows.entries()){const v=value(r),b=btn('',()=>{detail.textContent=r.date+' · '+label(v);grid.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});b.className='obs-frost-cell';b.dataset.level=level(v);b.title=r.date+' · '+label(v);b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed','false');grid.append(b)}
+  const canvas=el('div',null,'obs-frost-scroll'),frame=el('div',null,'obs-frost-frame');
+  if(!short){const weekdays=el('div',null,'obs-frost-weekdays');for(const day of (tr('一,二,三,四,五,六,日','M,T,W,T,F,S,S').split(',')))weekdays.append(el('span',day));frame.append(weekdays)}
+  const content=el('div',null,'obs-frost-content');content.append(grid);
+  if(short){const labels=el('div',null,'obs-frost-dates');labels.style.gridTemplateColumns=grid.style.gridTemplateColumns;for(const r of rows)labels.append(el('span',date(r.date)));content.append(labels)}
+  frame.append(content);canvas.append(frame);
+  const legend=el('div',null,'obs-frost-legend');for(const [lv,txt] of [['unknown',tr('未采集','Unknown')],['0',tr('零','Zero')],['1',tr('较少','Less')],['2',''],['3',''],['4',tr('较多','More')]]){const item=el('span',null,'obs-frost-key'),tile=el('i',null,'obs-frost-cell');tile.dataset.level=lv;item.append(tile);if(txt)item.append(el('span',txt));legend.append(item)}
+  box.append(range,canvas,legend,detail);return box;
+ }
  function ranked(rows,name,key,unit){const wrap=el('div',null,'obs-rank'),max=Math.max(1,...rows.map(r=>Number(r[key]||0)));if(!rows.length){empty(wrap);return wrap}for(const r of rows){const line=el('div',null,'obs-rank-item'),track=el('div',null,'obs-rank-track'),fill=el('i');fill.style.width=(100*Number(r[key]||0)/max)+'%';track.append(fill);line.append(tableRow(name(r),number(r[key])+' '+unit),track);wrap.append(line)}return wrap}
  async function inbox(panel,token){
   const root=panel();root.className='obs-root';root.closest('.ws-work').classList.add('obs-work');
