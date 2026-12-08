@@ -1,0 +1,18 @@
+/* Stage 7B: first-party analytics; no content, course data or credentials persisted. */
+(()=>{'use strict';window.WhistlingSnowModules.analytics=function({db,owner,guest,config}){
+ const STORE='ws-analytics-visitor-v1',AUTH='sb-fiqovmuvvshygsvgjfjq-auth-token',TOKEN=/^[0-9a-f]{64}$/;
+ let visitor='',active=null,lastRoute=null,revision=0;
+ const eligible=()=>{try{return !!db&&!owner()&&!localStorage.getItem(AUTH)}catch{return false}};
+ function visitorId(){if(visitor)return visitor;try{let v=localStorage.getItem(STORE);if(!TOKEN.test(v||'')){v=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');localStorage.setItem(STORE,v)}return visitor=v}catch{return ''}}
+ async function allowed(){if(!eligible())return false;try{const {data,error}=await db.auth.getSession();return !error&&!data?.session&&eligible()}catch{return false}}
+ async function send(body){try{const r=await fetch(config.url+'/functions/v1/ws-analytics',{method:'POST',headers:{apikey:config.publishableKey,'Content-Type':'application/json'},body:JSON.stringify(body),keepalive:true,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});return r.ok?await r.json():null}catch{return null}}
+ function pause(e){if(e.since!==null){e.ms+=Math.max(0,performance.now()-e.since);e.since=null}}
+ function resume(e){if(e&&!document.hidden&&!e.ended&&eligible()&&e.since===null)e.since=performance.now()}
+ function flush(e){if(!e||!e.accepted||!eligible())return;const seconds=Math.min(7200,Math.floor((e.ms+(e.since===null?0:Math.max(0,performance.now()-e.since)))/1000));if(seconds<=e.sent)return;e.sent=seconds;void send({action:'duration',event_id:e.id,visitor_id:e.visitor,visible_seconds:seconds}).then(d=>{if(d?.accepted!==true&&e.sent===seconds)e.sent=-1})}
+ function stop(){if(active){pause(active);active.ended=true;flush(active);active=null}}
+ function route(){const name=document.querySelector('#nav [aria-current="page"]')?.getAttribute('href')?.slice(1);if(!['home','journal','photography','collection','works','now','about'].includes(name)||name===lastRoute)return;lastRoute=name;const seq=++revision;stop();if(!eligible())return;const id=visitorId();if(!id)return;let event;try{event=crypto.randomUUID()}catch{return}const e={id:event,visitor:id,ms:0,since:null,accepted:false,sent:-1,ended:false};active=e;resume(e);void (async()=>{if(!await allowed()||seq!==revision||e.ended)return;const d=await send({action:'start',event_id:e.id,visitor_id:id,kind:'page',target:name});e.accepted=d?.accepted===true&&d.ignored!==true;if(e.ended||e.since===null)flush(e)})()}
+ async function post(p,valid){if(!['public','invited'].includes(p.visibility)||!await allowed()||!valid())return;const v=visitorId();if(!v)return;const token=p.visibility==='invited'?guest():null;if(p.visibility==='invited'&&!TOKEN.test(token||''))return;try{await send({action:'start',event_id:crypto.randomUUID(),visitor_id:v,kind:'post',target:'post',post_id:p.id,...(token?{token}:{})})}catch{}}
+ function authChanged(force=false){if(force||!eligible()){++revision;stop()}}
+ window.addEventListener('hashchange',route);document.addEventListener('visibilitychange',()=>{if(!active)return;if(document.hidden){pause(active);flush(active)}else resume(active)});window.addEventListener('pagehide',()=>{if(active){pause(active);flush(active)}});window.addEventListener('pageshow',()=>resume(active));window.addEventListener('storage',e=>{if(e.key===AUTH)authChanged()});setInterval(()=>{if(active&&!document.hidden){if(eligible())flush(active);else authChanged()}},30000);
+ return Object.freeze({route,post,authChanged});
+};})();

@@ -1,0 +1,1 @@
+try{document.documentElement.dataset.theme=localStorage.getItem('ws-theme')||'system';document.documentElement.lang=localStorage.getItem('ws-lang')||(navigator.language.toLowerCase().startsWith('zh')?'zh-CN':'en');}catch(e){}
