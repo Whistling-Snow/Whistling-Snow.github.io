@@ -83,3 +83,29 @@ html[data-ws-ch-work] #main{color:var(--text);width:min(1160px,calc(100% - 48px)
 .dec-stage .dec-sway-art.ring,.dec-stage .dec-bell-art.ring{animation:dec-sway .82s ease-in-out}
 @keyframes dec-sway{0%,100%{transform:rotate(0)}18%{transform:rotate(12deg)}40%{transform:rotate(-9deg)}61%{transform:rotate(5deg)}81%{transform:rotate(-2deg)}}
 @media(prefers-reduced-motion:reduce){.dec-stage .dec-sway-art.ring,.dec-stage .dec-bell-art.ring{animation:none!important}}
+
+/* RC2 deployed feedback refinements. */
+.ws-ch-mobile-settings{display:none}
+@media(max-width:800px){#nav .ws-ch-mobile-settings{display:inline-flex;padding:8px 0;font:inherit;font-size:12px;color:var(--muted);border:0;background:none;cursor:pointer}}
+.ch-entry span{flex:none;max-width:calc(100vw - 24px)}
+.dec-layout{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:20px}
+.dec-artwork{min-width:0;position:relative}
+.dec-page .dec-panel{margin:0;min-width:0;width:100%;max-width:none}
+.dec-page .dec-look{font-size:13px;padding:7px 0 10px;color:var(--text)}
+.dec-look-options{display:flex;gap:4px;margin-top:6px}
+.dec-page .dec-settings-body .dec-look-options button{border:1px solid var(--line);border-radius:6px;justify-content:center;flex:1;min-width:0;padding:5px 4px;line-height:1.25;min-height:42px;text-align:center;font-size:12px}
+.dec-page .dec-settings-body .dec-look-options button[aria-pressed=true]{background:var(--soft);border-color:var(--accent);color:var(--text)}
+.dec-silent-hint{font-size:11px;line-height:1.5;color:var(--muted);margin:0 0 4px}
+.dec-stage-placeholder{background:linear-gradient(150deg,var(--d-sky),var(--d-ground),var(--d-front));box-shadow:none}
+.dec-art-ready .dec-scene-svg{animation:dec-reveal .45s ease-out both}
+@keyframes dec-reveal{from{opacity:0}to{opacity:1}}
+.dec-unlock-notice{position:fixed;z-index:12;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:var(--paper);border:1px solid var(--line);box-shadow:0 8px 30px #10282030;border-radius:12px;padding:10px 18px;max-width:calc(100vw - 32px);width:max-content;pointer-events:none;animation:dec-reveal .22s ease-out}
+.dec-unlock-notice svg{width:52px;height:52px;flex:none}.dec-unlock-notice strong,.dec-unlock-notice small{display:block}.dec-unlock-notice small{color:var(--muted);font-size:11px}
+.dec-stage [data-action=bell]{touch-action:manipulation;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.dec-stage [data-action=bell].melody-flash{filter:drop-shadow(0 0 9px #f5d994);}
+@media(min-width:801px){.dec-page{padding-top:clamp(12px,3vh,32px);padding-bottom:16px}.dec-page .dec-stage{width:min(100%,calc((100svh - 215px)*9/7));max-height:none;min-height:0}.dec-page .dec-caption{margin:14px 0 6px}.dec-page.collection-open .dec-layout{grid-template-columns:minmax(0,1fr) minmax(220px,300px)}.dec-page .dec-panel{max-height:calc(100svh - 125px);overflow:auto;overscroll-behavior:contain}.dec-page .dec-inventory{grid-template-columns:repeat(2,minmax(0,1fr))}.dec-page .dec-inventory button{min-height:76px;padding:5px 2px;gap:1px}.dec-page .dec-inventory svg{width:36px;height:36px}.dec-page .dec-collection-note{margin:10px 0 4px}}
+@media(max-width:800px){.dec-page .dec-panel{position:fixed;z-index:10;bottom:0;left:0;right:0;width:100%;max-height:min(65dvh,520px);overflow:auto;overscroll-behavior:contain;border-radius:16px 16px 0 0;padding:14px 16px max(16px,env(safe-area-inset-bottom));box-shadow:0 -10px 36px #10282030}.dec-page .dec-inventory{grid-template-columns:repeat(3,minmax(0,1fr))}.dec-page .dec-unlock-notice{bottom:auto;top:max(12px,env(safe-area-inset-top))}}
+@media(prefers-reduced-motion:reduce){.dec-art-ready .dec-scene-svg,.dec-unlock-notice{animation:none!important}}
+
+@media(min-width:801px){.dec-layout{grid-template-columns:minmax(0,1fr) minmax(0,0px);gap:0;transition:grid-template-columns .25s ease,gap .25s ease}.dec-page.collection-open .dec-layout{grid-template-columns:minmax(0,1fr) minmax(0,min(300px,30vw));gap:20px}}
+@media(prefers-reduced-motion:reduce){.dec-layout{transition:none!important}}
