@@ -9,3 +9,19 @@
 
 /* RC3: stable dialog height with independently scrolling body. */
 .notes-dialog[open]{box-sizing:border-box;height:min(760px,calc(100dvh - 32px));max-height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden}.notes-dialog>.ws-head{flex:none;margin-bottom:16px}.notes-dialog>.notes-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;align-content:start;scrollbar-gutter:stable;padding:1px 4px 4px 1px}.notes-top-nav{border-bottom:1px solid var(--line);padding-bottom:12px}.notes-top-nav .ws-btn{font-size:12px;padding:6px 10px}@media(max-width:520px){.notes-dialog[open]{height:calc(100dvh - 24px);max-height:calc(100dvh - 24px)}.notes-dialog>.notes-body{scrollbar-gutter:auto}}
+
+/* V0.8.1: align footer feedback with copyright; compact only the initial feedback form. */
+@media(min-width:801px){
+  #footer .notes-entry{font:inherit;line-height:inherit;padding:0;margin:0;align-self:flex-end}
+}
+@media(min-width:521px){
+  .notes-dialog[open]:has(>.notes-body>.notes-top-nav){height:min(800px,calc(100dvh - 32px));padding:24px 28px}
+  .notes-dialog:has(>.notes-body>.notes-top-nav)>.ws-head{margin-bottom:10px}
+  .notes-body:has(>.notes-top-nav){gap:9px;scrollbar-gutter:auto}
+  .notes-body:has(>.notes-top-nav)>.ws-form{gap:8px}
+  .notes-body:has(>.notes-top-nav) .notes-top-nav{padding-bottom:8px}
+  .notes-body:has(>.notes-top-nav) .notes-category legend{margin-bottom:6px}
+  .notes-body:has(>.notes-top-nav) .notes-category-grid{gap:6px}
+  .notes-body:has(>.notes-top-nav) .ws-form .notes-category-choice{padding:9px 12px}
+  .notes-body:has(>.notes-top-nav) .ws-form textarea{min-height:110px}
+}
