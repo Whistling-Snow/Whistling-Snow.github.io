@@ -10,3 +10,8 @@
 .ws-gallery-modal .ws-gallery-stage .ws-gallery-peer{pointer-events:none}
 .ws-gallery-modal .ws-gallery-stage{touch-action:none;overscroll-behavior:contain}
 .ws-gallery-modal .ws-gallery-nav{z-index:2}
+
+/* RC2: restrained image-derived ambient fill, with no change to image fit. */
+.ws-gallery-ambient{position:absolute;inset:-35px;background-position:center;background-size:cover;filter:blur(30px) saturate(.48) brightness(.58);opacity:.84;pointer-events:none}.ws-gallery-modal .ws-gallery-stage{background:#263039}.ws-gallery-modal .ws-gallery-stage>img{z-index:1}.ws-gallery-modal .ws-gallery-nav{z-index:3}.ws-attachment-card.ws-dragging{opacity:0;transition:none!important}
+
+ .ws-sort-slot{position:fixed;z-index:0;pointer-events:none;border:1px dashed var(--accent);border-radius:8px;background:transparent;box-sizing:border-box;transition:left .15s,top .15s}.ws-sort-ghost{z-index:1000}.ws-attachment-card.ws-shifting{position:relative;z-index:1}@media(prefers-reduced-motion:reduce){.ws-sort-slot{transition:none}}
