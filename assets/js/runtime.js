@@ -159,6 +159,8 @@ const {relocalizePostDetail,renderPost,refreshPublic,visiblePostQuery,openPostDe
  get comments(){return comments},
  get analytics(){return analytics},
  get guestToken(){return guestToken},
+ get guestEpoch(){return guestEpoch},
+ get ownerUid(){return ownerUid},
  get publicPreview(){return publicPreview},
  get photoUrls(){return photoUrls},
  get URL_revoke(){return URL_revoke},
@@ -371,7 +373,6 @@ document.addEventListener('ws-language-changed',()=>{if(modules.config.commentsE
 window.addEventListener('focus',()=>comments.refresh());
 document.addEventListener('visibilitychange',()=>{if(document.hidden)comments.suspendInbox();else comments.refresh()});
 window.addEventListener('pagehide',()=>{if(modules.config.commentsEnabled){comments.clear();closePostDetail()}});
-window.addEventListener('pageshow',e=>{if(e.persisted&&modules.config.commentsEnabled)refreshPublic()});
 setInterval(()=>comments.refresh(),30000);
 notes.sync();
 ensureSnowFooter();if(db){let authCheckTimer=null,authNeedsRefresh=false,seenRevision=-1;
