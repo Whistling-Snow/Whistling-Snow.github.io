@@ -91,6 +91,7 @@ const {makeNav,studio,openPage}=modules.studio(Object.freeze({
  get zh(){return zh}
 }));
 const {clearMedia,mediaLibrary}=modules.media_library(Object.freeze({
+ get studioBusy(){return studioBusy},set studioBusy(value){studioBusy=value},
  get askConfirm(){return askConfirm},
  get btn(){return btn},
  get compressMedia(){return compressMedia},
