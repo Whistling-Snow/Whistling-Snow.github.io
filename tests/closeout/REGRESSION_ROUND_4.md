@@ -1,0 +1,22 @@
+# V0.9.1 closeout — round 4: verified seasonal page integration
+
+Date: 2026-12-09. Pinned source: a72b353b263dc9670eb293ef7a24615c6cd147e4. Test-only evidence, not an RC or release.
+
+## Actual source recovery and static checks
+
+- Git tree bd2228a2341635410227ee68e2d2d7a271b42532: 71 blobs, 1,184,270 bytes, 33 JS files; tree was not truncated. 43 relative src/href references in index.html all present. (Earlier progress statement of 70 files was a counting error; authoritative count is 71.)
+- Retrieved all 33 JS files via the GitHub file API in three batches of 11. Each returned blob SHA matches the pinned tree; all passed V8 new Function(source) parsing (not execution). Initial all-in-one attempt exceeded tool-call budget and is not counted.
+- Local V0.8.1 stable ZIP was used as the byte source for the Christmas subtree. Applied the exact three-file changes retrieved from the GitHub compare endpoint (Christmas CSS, index.html, tree.js); the ten remaining files were unchanged. All 13 files were independently hashed as Git blobs in Python and matched the pinned tree exactly. No reconstructed approximation was accepted.
+- Christmas hashes of changed files: christmas.css d5219ede8533acb8ef4302bb2c1c7f97e94d8691; index.html edbf0248d10cd3db2bafd67a7cbc17fd38955660; tree.js 324c026d3aa9f382461b331001470e13ea099e02.
+
+## Full seasonal document integration (not whole main site)
+
+Real local Chromium 144.0.7559.96, Playwright. 64/64 passed on the final rerun. The entire pinned seasonal HTML, local CSS and JS dependencies and SVG artwork were loaded inline into about:blank; only storage and the artwork fetch were simulated. Actual DOM layout and click handlers were exercised. Native HTTP and file navigation attempts were blocked by administrator policy. No external network access, production origin or production database. This is a real browser document integration test under offline instrumentation, not actual HTTP, native storage, audible sound quality or physical device validation.
+
+Four configurations, 16 assertions each: 1280x800 light zh-CN; 1920x1080 dark en; 390x844 dark zh-CN emulated touch; 320x568 light en emulated touch. All reduced-motion. Checks: artwork renders; silent default; inline sound button visible/enabled and at least 44px high; no horizontal overflow; inline enable synchronizes both controls; hint shown; settings control disables both; hint hidden; saved preference restored in a new document using mock storage snapshot; inline disable synchronizes both; collection opens; exactly two initial ornaments; collection closes; zero page errors; zero external requests; only expected simulated artwork fetch. Initial navigation attempt and earlier less-specific resource assertion were superseded by final rerun.
+
+Reproduction outline: obtain a ZIP of the pinned commit, verify subtree blob hashes; use Chromium/Playwright about:blank, replace local stylesheet links by their literal CSS, script src tags by literal JS, omit the artwork preload, define a localStorage map and a fetch mock accepting only tree.svg?v=0.8.1-rc9 and returning the original SVG. Block all external requests. Set ws-theme and ws-lang per case, click .dec-sound-inline, .dec-settings summary, .dec-settings [data-action=sound], and collection controls. Recreate document using storage snapshot; assert the same 16 outcomes. No simulated network request may be sent to production.
+
+## Blockers and next gate
+
+Git ls-remote still failed DNS for github.com; direct pinned ZIP retrieval failed (binary archive unavailable to current tools); repository connector returns individual text files but has no complete-archive transfer to local sandbox. The complete 71-file tree has not been reconstructed in the local runtime. A verified user-uploaded GitHub source ZIP of the pinned development commit is the shortest unblock; do not download main or V0.8.1 instead. For subsequent full-browser tests use explicit isolated configuration or a fail-closed offline mock; no production credentials or requests. Browser runtime rejects both HTTP test navigation and file:// navigation, so even after source transfer actual HTTP/test Storage integration needs a suitable environment. No all-site end-to-end acceptance, no actual storage upload/delete, no full visual/real device checks, no migration packaging, no RC freeze. No feature or business code changes, no SQL writes, merge, deploy, production change or scope expansion in round 4. Keep tests/closeout out of production incremental website packages.
