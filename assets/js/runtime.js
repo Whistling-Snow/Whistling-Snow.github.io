@@ -1,6 +1,7 @@
 
 (()=>{'use strict';
 const modules=window.WhistlingSnowModules;
+const identity=modules.identityBootstrap;delete modules.identityBootstrap;
 let comments=null,privateLetters=null,privateBadge=null,ownerUid=null;
 // Module factories close over only their explicitly listed dependencies.
 const {btn,status,askConfirm,header,addStatus,show,field,option,toast}=modules.ui(Object.freeze({
@@ -11,10 +12,14 @@ const {btn,status,askConfirm,header,addStatus,show,field,option,toast}=modules.u
  get studioRun(){return studioRun},set studioRun(value){studioRun=value},
  get tr(){return tr}
 }));
-const {verify,checkSession,openStudio,loginScreen,signOut,rememberGuest,guestMessage,leaveGuest,checkGuest,guestFrame,guestLogin,guestManage,openGuest,revalidateGuest,purgeRestricted,setView}=modules.auth(Object.freeze({
+const {verify,checkSession,authBusy,openStudio,loginScreen,signOut,rememberGuest,guestMessage,leaveGuest,checkGuest,guestFrame,guestLogin,guestManage,openGuest,revalidateGuest,purgeRestricted,setView}=modules.auth(Object.freeze({
  get privateLetters(){return privateLetters},
  get addStatus(){return addStatus},
  get authRun(){return authRun},set authRun(value){authRun=value},
+ get identityRevision(){return identity?.revision},
+ get identityCheck(){return identity?.check},
+ get identityCurrent(){return identity?.current},
+ get identityMatches(){return identity?.matches},
  get btn(){return btn},
  get cancelConfirmation(){return cancelConfirmation},set cancelConfirmation(value){cancelConfirmation=value},
  get clearMedia(){return clearMedia},
@@ -243,8 +248,7 @@ const {call}=modules.api(Object.freeze({
  get db(){return db}
 }));
 const {url:URL,publishableKey:KEY}=modules.config;
-const productionOriginOK=location.origin==='https://whistling-snow.github.io'&&URL==='https://fiqovmuvvshygsvgjfjq.supabase.co'&&/^sb_publishable_[A-Za-z0-9_-]+$/.test(KEY);
-const db=productionOriginOK?window.supabase?.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}}):null;
+const db=identity?.db||null;
 const zh=()=>document.documentElement.lang.startsWith('zh'), tr=(a,b)=>zh()?a:b;
 const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!=null)x.textContent=text;if(cls)x.className=cls;return x};
 const main=document.getElementById('main'), footer=document.getElementById('footer');
@@ -370,5 +374,8 @@ window.addEventListener('pagehide',()=>{if(modules.config.commentsEnabled){comme
 window.addEventListener('pageshow',e=>{if(e.persisted&&modules.config.commentsEnabled)refreshPublic()});
 setInterval(()=>comments.refresh(),30000);
 notes.sync();
-ensureSnowFooter();if(db){let authCheckTimer=null,authNeedsRefresh=false;db.auth.onAuthStateChange((event,session)=>{const id=session?.user?.id||null;if(ownerUid!==id){++authRun;privateLetters?.clear();privateBadge?.clear();comments?.clear();if(owner){owner=false;viewMode='owner';purgeRestricted();clearMedia();if(dialog.open)dialog.close();authNeedsRefresh=true}ownerUid=id}analytics.authChanged(!!session);clearTimeout(authCheckTimer);authCheckTimer=setTimeout(()=>{authCheckTimer=null;if(authNeedsRefresh){authNeedsRefresh=false;updateIdentity();refreshPublic(false)}void checkSession()},0)});refreshPublic();analytics.route()}
+ensureSnowFooter();if(db){let authCheckTimer=null,authNeedsRefresh=false,seenRevision=-1;
+ identity.subscribe(({id,hasSession,revision})=>{if(seenRevision!==revision){++authRun;seenRevision=revision}if(ownerUid!==id){privateLetters?.clear();privateBadge?.clear();comments?.clear();if(owner){owner=false;viewMode='owner';purgeRestricted();clearMedia();if(dialog.open)dialog.close();authNeedsRefresh=true}ownerUid=id}analytics.authChanged(hasSession);clearTimeout(authCheckTimer);const skip=authBusy();authCheckTimer=setTimeout(()=>{authCheckTimer=null;if(authNeedsRefresh){authNeedsRefresh=false;updateIdentity();refreshPublic(false)}if(!skip)void checkSession()},0)});
+ refreshPublic();analytics.route();if(seenRevision<0)void checkSession()}
+
 })();
