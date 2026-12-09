@@ -20,13 +20,13 @@ function createReadBroker({identity,rpc}){
  return Object.freeze({read});
 }
 function createUnread({identity,rpc,changed,visible=()=>true}){
- let current=null,letters=0,comments=0,generation=0,controller=null;
+ let current=null,letters=0,comments=0,generation=0,controller=null,refreshAgain=false;
  const same=(a,b)=>!!a&&!!b&&a.kind===b.kind&&a.key===b.key&&a.token===b.token;
- function clear(){generation++;controller?.abort();controller=null;current=null;letters=comments=0}
+ function clear(){generation++;controller?.abort();controller=null;refreshAgain=false;current=null;letters=comments=0}
  function sync(kind='all'){const a=identity();if(!same(current,a)){clear();if(a){current=a;queueMicrotask(refresh)}}return kind==='letters'?letters:kind==='comments'?comments:letters+comments}
- async function refresh(){const a=identity();if(!a||!visible()){if(!a)clear();return}if(!same(current,a)){clear();current=a}if(controller)return;const g=generation,c=new AbortController();controller=c;
-  try{const d=await rpc(a.kind==='friend'?a.token:null,c.signal);if(g!==generation||!same(a,identity())||c.signal.aborted)return;const l=Number(d?.letters?.unread_count||0),n=Number(d?.comments?.unread_count||0);if(![l,n].every(x=>Number.isSafeInteger(x)&&x>=0))throw Error('Invalid unread count');if(l!==letters||n!==comments){letters=l;comments=n;changed()}}
-  catch{if(g===generation&&same(a,identity())&&(letters||comments)){letters=comments=0;changed()}}finally{if(controller===c)controller=null}}
+ async function refresh(afterCurrent=false){const a=identity();if(!a||!visible()){if(!a)clear();return}if(!same(current,a)){clear();current=a}if(controller){if(afterCurrent===true)refreshAgain=true;return;}const g=generation,c=new AbortController();controller=c;
+  try{const d=await rpc(a.kind==='friend'?a.token:null,c.signal,afterCurrent===true);if(g!==generation||!same(a,identity())||c.signal.aborted)return;const l=Number(d?.letters?.unread_count||0),n=Number(d?.comments?.unread_count||0);if(![l,n].every(x=>Number.isSafeInteger(x)&&x>=0))throw Error('Invalid unread count');if(l!==letters||n!==comments){letters=l;comments=n;changed()}}
+  catch{if(g===generation&&same(a,identity())&&(letters||comments)){letters=comments=0;changed()}}finally{if(controller===c){controller=null;const again=refreshAgain;refreshAgain=false;if(again&&g===generation&&same(a,identity())&&visible())queueMicrotask(()=>{if(g===generation&&same(a,identity())&&visible())void refresh(true)})}}}
  return Object.freeze({sync,refresh,clear})
 }
 create.createUnread=createUnread;create.createReadBroker=createReadBroker;
