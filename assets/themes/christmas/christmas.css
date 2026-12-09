@@ -122,3 +122,12 @@ html[data-ws-ch-work] #main{color:var(--text);width:min(1160px,calc(100% - 48px)
 
 /* Discoverable, quiet sound control; the artwork stays silent until a visitor opts in. */
 .dec-sound-inline{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;margin-top:8px;padding:6px 12px;border:0;background:transparent;color:var(--muted);font-size:12px;border-radius:6px;cursor:pointer}.dec-sound-inline:hover,.dec-sound-inline:focus-visible{color:var(--text);background:var(--soft)}.dec-sound-inline[aria-pressed=true] .dec-sound-off,.dec-sound-inline[aria-pressed=false] .dec-sound-on{display:none}.dec-sound-inline:disabled{cursor:default;opacity:.5}
+
+/* V0.9.2 — the homepage tree lights up on approach; preserve the work's own lighting. */
+.hero .landscape .christmas-art .ch-tree{--ws-tree-glow:0;--ws-tree-bulb:.18;--ws-tree-star:.24}
+.hero .landscape .christmas-art .ch-tree .ch-glow{animation:none!important;opacity:var(--ws-tree-glow);transition:opacity .38s ease}
+.hero .landscape .christmas-art .ch-tree circle[fill="#fff0c5"]{opacity:var(--ws-tree-bulb);transition:opacity .38s ease}
+.hero .landscape .christmas-art .ch-tree path[stroke="#f1d6a0"]{opacity:var(--ws-tree-star);transition:opacity .38s ease}
+.hero .landscape:has(.ch-entry:focus-visible,.ch-entry:active) .christmas-art .ch-tree{--ws-tree-glow:.38;--ws-tree-bulb:1;--ws-tree-star:1}
+@media(hover:hover) and (pointer:fine){.hero .landscape:has(.ch-entry:hover) .christmas-art .ch-tree{--ws-tree-glow:.38;--ws-tree-bulb:1;--ws-tree-star:1}}
+@media(prefers-reduced-motion:reduce){.hero .landscape .christmas-art .ch-tree :is(.ch-glow,circle[fill="#fff0c5"],path[stroke="#f1d6a0"]){transition:none}}
