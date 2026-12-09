@@ -30,3 +30,10 @@
 .ws-comments .ws-c-author-name[data-tone="3"]{color:#765921;color:light-dark(#765921,#e0c28b)}
 .ws-comments .ws-c-author-name[data-tone="4"]{color:#27666a;color:light-dark(#27666a,#96d1ce)}
 .ws-comments .ws-c-author-name[data-tone="5"]{color:#5d617b;color:light-dark(#5d617b,#bec6df)}
+
+/* V0.9.3 — extra author colours and click-to-reply affordance. */
+.ws-comments .ws-c-author-name[data-tone="6"]{color:#795444;color:light-dark(#795444,#e0b59c)}
+.ws-comments .ws-c-author-name[data-tone="7"]{color:#475da1;color:light-dark(#475da1,#b3c1fa)}
+.ws-comments .ws-c-author-name[data-tone="8"]{color:#586522;color:light-dark(#586522,#d1dca1)}
+.ws-comments .ws-c-author-name[data-tone="9"]{color:#77506c;color:light-dark(#77506c,#dbafd0)}
+.ws-comments .ws-c-reply-target{cursor:pointer}
