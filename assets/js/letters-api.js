@@ -15,13 +15,13 @@ function create({identity,rpc,uuid=()=>crypto.randomUUID(),digest=async s=>new U
  return Object.freeze({reset,scope,run,list,thread,drafts,saveDraft,sendDraft,uuid,profile:()=>run('ws_corner_profile'),saveProfile:(nickname,avatar,signature)=>run('ws_corner_profile_save',{p_nickname:nickname,p_avatar:avatar,p_signature:signature}),messages:()=>run('ws_corner_messages'),timeline:(filter='all',offset=0)=>run('ws_corner_timeline',{p_filter:filter,p_limit:20,p_offset:offset}),open:(thread,message)=>run('ws_letters_open',{p_thread:thread,p_message:message}),state:(thread,action,value=true)=>run('ws_letters_state',{p_thread:thread,p_action:action,p_value:value}),undo:(thread,message)=>run('ws_letters_undo_to_draft',{p_thread:thread,p_message:message,p_new_draft:uuid()}),deleteDraft:d=>run('ws_letters_draft_delete',{p_id:d.id,p_revision:d.revision}),newDraft:(thread=null)=>({id:uuid(),revision:0,thread_id:thread?.thread_id||null,subject:thread?.subject||'',body:'',stamp:'snowpine',recipients:[]})})
 }
 function createUnread({identity,rpc,changed,visible=()=>true}){
- let current=null,count=0,generation=0,controller=null;
+ let current=null,letters=0,comments=0,generation=0,controller=null;
  const same=(a,b)=>!!a&&!!b&&a.kind===b.kind&&a.key===b.key&&a.token===b.token;
- function clear(){generation++;controller?.abort();controller=null;current=null;count=0}
- function sync(){const a=identity();if(!same(current,a)){clear();if(a){current=a;queueMicrotask(refresh)}}return count}
+ function clear(){generation++;controller?.abort();controller=null;current=null;letters=comments=0}
+ function sync(kind='all'){const a=identity();if(!same(current,a)){clear();if(a){current=a;queueMicrotask(refresh)}}return kind==='letters'?letters:kind==='comments'?comments:letters+comments}
  async function refresh(){const a=identity();if(!a||!visible()){if(!a)clear();return}if(!same(current,a)){clear();current=a}if(controller)return;const g=generation,c=new AbortController();controller=c;
-  try{const d=await rpc(a.kind==='friend'?a.token:null,c.signal);if(g!==generation||!same(a,identity())||c.signal.aborted)return;const n=Number(d?.unread_count??(Number(d?.comments?.unread_count||0)+Number(d?.letters?.unread_count||0)));if(!Number.isSafeInteger(n)||n<0)throw Error('Invalid unread count');if(n!==count){count=n;changed()}}
-  catch{if(g===generation&&same(a,identity())&&count){count=0;changed()}}finally{if(controller===c)controller=null}}
+  try{const d=await rpc(a.kind==='friend'?a.token:null,c.signal);if(g!==generation||!same(a,identity())||c.signal.aborted)return;const l=Number(d?.letters?.unread_count||0),n=Number(d?.comments?.unread_count||0);if(![l,n].every(x=>Number.isSafeInteger(x)&&x>=0))throw Error('Invalid unread count');if(l!==letters||n!==comments){letters=l;comments=n;changed()}}
+  catch{if(g===generation&&same(a,identity())&&(letters||comments)){letters=comments=0;changed()}}finally{if(controller===c)controller=null}}
  return Object.freeze({sync,refresh,clear})
 }
 create.createUnread=createUnread;

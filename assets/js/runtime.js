@@ -55,6 +55,8 @@ const {verify,checkSession,openStudio,loginScreen,signOut,rememberGuest,guestMes
  get viewMode(){return viewMode},set viewMode(value){if(viewMode!==value){comments?.clear();privateLetters?.clear();}viewMode=value}
 }));
 const {makeNav,studio,openPage}=modules.studio(Object.freeze({
+ get viewMode(){return viewMode},
+ get setView(){return setView},
  get comments(){return comments},
  get openPostDetail(){return openPostDetail},
  get askConfirm(){return askConfirm},
@@ -84,7 +86,7 @@ const {makeNav,studio,openPage}=modules.studio(Object.freeze({
  get studioRun(){return studioRun},set studioRun(value){studioRun=value},
  get toast(){return toast},
  get tr(){return tr},
- get unread(){return unread},set unread(value){unread=value},
+ get unread(){return unread+(privateBadge?.sync('comments')||0)},
  get verify(){return verify},
  get zh(){return zh}
 }));
@@ -171,7 +173,8 @@ const {relocalizePostDetail,renderPost,refreshPublic,visiblePostQuery,openPostDe
  get zh(){return zh}
 }));
 const {invitations,updateIdentity,updateOwnerLink,updateGuestLink,toggleIdentity,myLikes}=modules.friends(Object.freeze({
- get privateUnread(){return privateBadge?.sync()||0},
+ get letterUnread(){return privateBadge?.sync('letters')||0},
+ get commentUnread(){return privateBadge?.sync('comments')||0},
  get comments(){return comments},
  get privateLetters(){return privateLetters},
  get askConfirm(){return askConfirm},
@@ -208,6 +211,7 @@ const {invitations,updateIdentity,updateOwnerLink,updateGuestLink,toggleIdentity
  get zh(){return zh}
 }));
 const {refreshUnread,snowButton,ensureSnowFooter,attachReactions,ownerLikes,inbox}=modules.echoes(Object.freeze({
+ get commentUnread(){return privateBadge?.sync('comments')||0},
  get comments(){return comments},
  get privateLetters(){return privateLetters},
  get btn(){return btn},
@@ -351,11 +355,11 @@ comments=modules.comments({el,tr,owner:()=>owner,guest:()=>guestActive?guestToke
 const privateIdentity=()=>{if(!db||modules.config.privateLettersEnabled!==true)return null;if(owner)return viewMode==='owner'&&ownerUid?{kind:'owner',key:ownerUid,token:null}:null;return guestActive?{kind:'friend',key:guestToken,token:guestToken}:null;};
 if(db&&modules.config.privateLettersEnabled===true){
  const letterApi=modules.lettersAPI({identity:privateIdentity,rpc:async(n,args,signal)=>{const {data,error}=await db.rpc(n,args).abortSignal(signal);if(error)throw error;return data}});
- privateBadge=modules.lettersAPI.createUnread({identity:privateIdentity,rpc:async(token,signal)=>{const {data,error}=await db.rpc('ws_corner_messages',{p_token:token}).abortSignal(signal);if(error)throw error;return data},changed:()=>updateIdentity(),visible:()=>!document.hidden});
+ privateBadge=modules.lettersAPI.createUnread({identity:privateIdentity,rpc:async(token,signal)=>{const {data,error}=await db.rpc('ws_corner_messages',{p_token:token}).abortSignal(signal);if(error)throw error;return data},changed:()=>{updateIdentity();if(owner){const count=unread+privateBadge.sync('comments');for(const b of dialog.querySelectorAll('[data-unread]'))b.textContent=tr('回声 · 未读 ','Echoes · Unread ')+count;const n=dialog.querySelector('[data-echo-nav] span:last-child');if(n)n.textContent=tr('回声','Echoes')+' '+(count||'')}},visible:()=>!document.hidden});
  privateLetters=modules.privateLetters({el,tr,api:letterApi,identity:privateIdentity,onUnreadChange:()=>privateBadge.refresh(),findPost:findPrivatePost,openPost:openPostDetail,openComments:kind=>comments.open(kind),openLikes:()=>myLikes(0),openFeedback:()=>notes.openInbox(),openEchoes:()=>openPage('echoes'),leaveGuest,ownerFriends:async()=>(await call('ws_owner_friends')).items||[],deleteArchive:async(id)=>call('ws_letters_archive_delete',{p_thread:id,p_confirm:true})});
  document.addEventListener('ws-language-changed',()=>{updateIdentity();privateLetters.relocalize()});window.addEventListener('focus',()=>privateLetters.revalidate());document.addEventListener('visibilitychange',()=>{if(!document.hidden)privateLetters.revalidate()});setInterval(()=>{if(!document.hidden)privateLetters.revalidate()},30000);window.addEventListener('pagehide',()=>{privateLetters.clear();privateBadge.clear()});window.addEventListener('focus',()=>privateBadge.refresh());document.addEventListener('visibilitychange',()=>{if(!document.hidden)privateBadge.refresh()});setInterval(()=>{if(!document.hidden)privateBadge.refresh()},30000);
 }
-window.addEventListener('hashchange',()=>{if(modules.config.commentsEnabled){comments.suspendInbox();closePostDetail()}});
+window.addEventListener('hashchange',()=>{privateLetters?.route();if(modules.config.commentsEnabled){comments.suspendInbox();closePostDetail()}});
 document.addEventListener('ws-language-changed',()=>{if(modules.config.commentsEnabled){relocalizePostDetail();comments.relocalize()}});
 window.addEventListener('focus',()=>comments.refresh());
 document.addEventListener('visibilitychange',()=>{if(document.hidden)comments.suspendInbox();else comments.refresh()});

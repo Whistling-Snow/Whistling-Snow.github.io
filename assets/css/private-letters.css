@@ -82,22 +82,22 @@
 .pv-writing-stage{--pv-envelope-back:color-mix(in srgb,var(--paper) 78%,var(--soft));--pv-envelope-front:color-mix(in srgb,var(--paper) 90%,var(--soft));--pv-envelope-flap:color-mix(in srgb,var(--paper) 62%,var(--soft));--pv-envelope-line:var(--line);--pv-paper-back:color-mix(in srgb,var(--paper) 94%,var(--soft))}
 .pv-fold-assembly{position:relative;transform-origin:center;min-width:0}
 .pv-sending .pv-writing-stage{overflow:hidden;perspective:1250px;isolation:isolate}
-.pv-sending .pv-fold-assembly{position:relative;z-index:3;transform-style:preserve-3d;animation:pv-r6-insert 2.68s linear both;pointer-events:none}
+.pv-sending .pv-fold-assembly{position:relative;z-index:3;transform-style:preserve-3d;animation:pv-r6-insert 2.28s linear both;pointer-events:none}
 .pv-sending .pv-writing-sheet{animation:none;transform:none}
 .pv-sending .pv-writing-sheet::before,.pv-sending .pv-writing-sheet::after{animation:none;display:none}
 .pv-sending .pv-writing-sheet.pv-folding{clip-path:inset(33.3333% 0 33.3333% 0)}
 .pv-fold-panel{position:absolute;left:0;right:0;height:33.3333%;transform-style:preserve-3d;pointer-events:none}
-.pv-fold-panel.pv-fold-top{top:0;transform-origin:50% 100%;z-index:4;animation:pv-r6-top .59s .08s cubic-bezier(.45,.05,.30,1) both}
-.pv-fold-panel.pv-fold-bottom{bottom:0;transform-origin:50% 0;z-index:5;animation:pv-r6-bottom .56s .67s cubic-bezier(.45,.05,.30,1) both}
+.pv-fold-panel.pv-fold-top{top:0;transform-origin:50% 100%;z-index:4;animation:pv-r6-top .50s .06s cubic-bezier(.45,.05,.30,1) both}
+.pv-fold-panel.pv-fold-bottom{bottom:0;transform-origin:50% 0;z-index:5;animation:pv-r6-bottom .48s .56s cubic-bezier(.45,.05,.30,1) both}
 .pv-fold-face,.pv-fold-back{position:absolute;inset:0;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:2px}
 .pv-fold-back{background:var(--pv-paper-back);border:1px solid var(--line);box-shadow:inset 0 1px 6px #0000000c;transform:rotateX(180deg)}
 .pv-fold-copy.pv-writing-sheet{position:absolute;left:0;width:100%;height:var(--pv-sheet-height);margin:0;box-shadow:none;animation:none;clip-path:none;transform:none}
 .pv-fold-top .pv-fold-copy{top:0}.pv-fold-bottom .pv-fold-copy{bottom:0}
 .pv-sending .pv-fold-copy :is(input,textarea){opacity:1;color:var(--text);-webkit-text-fill-color:var(--text)}
-.pv-sending .pv-live-envelope{top:50%;left:50%;width:var(--pv-envelope-width);height:var(--pv-envelope-height);overflow:visible;z-index:2;transform-origin:center;animation:pv-r6-envelope 2.68s linear both}
+.pv-sending .pv-live-envelope{top:50%;left:50%;width:var(--pv-envelope-width);height:var(--pv-envelope-height);overflow:visible;z-index:2;transform-origin:center;animation:pv-r6-envelope 2.28s linear both}
 .pv-live-envelope .pv-send-back,.pv-live-envelope .pv-send-front,.pv-live-envelope .pv-send-flap{border-color:var(--pv-envelope-line);background:var(--pv-envelope-back)}
 .pv-live-envelope .pv-send-front{background:linear-gradient(32deg,transparent 49%,var(--pv-envelope-line) 50%,var(--pv-envelope-front) 51%) left/50% 100% no-repeat,linear-gradient(-32deg,transparent 49%,var(--pv-envelope-line) 50%,var(--pv-envelope-front) 51%) right/50% 100% no-repeat,var(--pv-envelope-front)}
-.pv-live-envelope .pv-send-flap{background:var(--pv-envelope-flap);animation:pv-r6-flap 2.68s linear both!important}
+.pv-live-envelope .pv-send-flap{background:var(--pv-envelope-flap);animation:pv-r6-flap 2.28s linear both!important}
 .pv-live-envelope .pv-stamp{bottom:8px;right:8px}
 @keyframes pv-r6-top{from{transform:rotateX(0)}to{transform:rotateX(-180deg)}}
 @keyframes pv-r6-bottom{from{transform:rotateX(0)}to{transform:rotateX(180deg)}}
@@ -111,3 +111,7 @@
 
 /* B5R1: authenticated draft thumbnail, no change to R6 envelope or fold animation. */
 .pv-attachments .pv-draft-photo{display:flex;flex-direction:column;gap:6px;max-width:160px;min-width:100px;align-items:flex-start}.pv-draft-photo .pv-photo{display:block;width:100%;max-height:120px;object-fit:contain;border-radius:6px}.pv-draft-photo small{overflow-wrap:anywhere}.pv-draft-photo .pv-button{font-size:12px}
+
+/* V0.9.1: dedicated letter page; no modal or duplicated global controls. */
+.pv-page.wrap{max-width:760px;padding-top:clamp(32px,6vw,76px);min-height:65vh;padding-bottom:38px}.pv-page .pv-head{position:relative}.pv-page .pv-body{padding-top:12px}.pv-page .pv-title{margin-top:20px}.pv-page .pv-status{min-height:1.5em}.pv-page .pv-head-tools{flex-shrink:0}.pv-page .pv-head-tools .pv-link{font-size:12px}
+@media(max-width:480px){.pv-page.wrap{padding-top:24px}.pv-page .pv-head{gap:8px}.pv-page .pv-head-tools .pv-link{font-size:11px;padding:3px}.pv-page .pv-head .eyebrow{font-size:10px}}

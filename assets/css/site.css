@@ -11,3 +11,8 @@
 /* B5R1: private nav uses the same typography as public navigation. */
 .nav .ws-letters-nav{font:inherit;font-size:12px;color:var(--muted);padding:9px 0;white-space:nowrap}.nav .ws-letters-nav:hover{color:var(--text)}
 @media(min-width:801px) and (max-width:1200px){.bar:has(.ws-letters-nav){gap:12px}.nav:has(.ws-letters-nav){gap:12px;flex-wrap:wrap;justify-content:center}}
+
+.nav .ws-letters-nav{position:relative;display:inline-flex;align-items:center;gap:4px}.nav .ws-letters-nav[aria-current=page]{color:var(--text)}.nav .ws-letters-nav[aria-current=page]:after{content:"";position:absolute;left:0;right:0;bottom:1px;height:1px;background:var(--accent)}.ws-comment-policy{margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.ws-comment-state{color:var(--muted)}
+
+/* Compact release notes, preserving the approved copy. */
+.ws-release ul{margin:8px 0 0;padding-inline-start:1.25em;font-size:14px;line-height:1.7}.ws-release li+li{margin-top:3px}
