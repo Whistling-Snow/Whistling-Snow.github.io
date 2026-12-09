@@ -25,3 +25,5 @@
   .notes-body:has(>.notes-top-nav) .ws-form .notes-category-choice{padding:9px 12px}
   .notes-body:has(>.notes-top-nav) .ws-form textarea{min-height:110px}
 }
+
+.notes-select-row{display:flex;align-items:center;gap:10px}.notes-select-row .notes-thread{flex:1;min-width:0}.notes-select-row input{width:18px;height:18px;accent-color:var(--accent);flex:none}.notes-bulk [hidden],.notes-select-row [hidden]{display:none!important}

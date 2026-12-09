@@ -19,3 +19,6 @@
 
 /* Quiet page scroll: native scrolling remains available; dialogs retain their scrollbars. */
 html{scrollbar-width:none}html::-webkit-scrollbar{display:none}
+
+/* Identity names: private note is subordinate to the editable public nickname. */
+.pv-owner-remark{padding:10px 12px;border-left:1px solid var(--line);overflow-wrap:anywhere}.pv-owner-remark p{margin:4px 0 0;color:var(--text);font-size:14px}.pv-owner-remark small{display:block;line-height:1.5}
