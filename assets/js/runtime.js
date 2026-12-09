@@ -86,7 +86,7 @@ const {makeNav,studio,openPage}=modules.studio(Object.freeze({
  get studioRun(){return studioRun},set studioRun(value){studioRun=value},
  get toast(){return toast},
  get tr(){return tr},
- get unread(){return unread+(privateBadge?.sync('comments')||0)},
+ get unread(){return unread},
  get verify(){return verify},
  get zh(){return zh}
 }));
@@ -212,6 +212,8 @@ const {invitations,updateIdentity,updateOwnerLink,updateGuestLink,toggleIdentity
  get zh(){return zh}
 }));
 const {refreshUnread,snowButton,ensureSnowFooter,attachReactions,ownerLikes,inbox}=modules.echoes(Object.freeze({
+ get findPrivatePost(){return findPrivatePost},
+ get openPostDetail(){return openPostDetail},
  get commentUnread(){return privateBadge?.sync('comments')||0},
  get comments(){return comments},
  get privateLetters(){return privateLetters},
@@ -351,12 +353,12 @@ comments=modules.comments({el,tr,owner:()=>owner,guest:()=>guestActive?guestToke
  enabled:()=>modules.config.commentsEnabled===true&&!!db,
  request:async(n,args,signal)=>{const {data,error}=await db.rpc(n,args).abortSignal(signal);if(error)throw error;return data},
  catLabel,queueThumb:(p,host)=>queuePublicPhotos(p,host,true),releasePhotos:host=>{for(const n of host.querySelectorAll('.ws-post-photos')){for(const u of n.wsUrls||[]){if(photoUrls.delete(u))URL_revoke(u)}n.wsUrls?.clear()}},
- findPost:findPrivatePost,onRead:()=>privateBadge?.refresh(),openPost:openPostDetail});
+ findPost:findPrivatePost,onRead:()=>{privateBadge?.refresh();if(owner)refreshUnread()},openPost:openPostDetail});
 // Private letters: enabled only for the configured production origin and existing authenticated identity.
 const privateIdentity=()=>{if(!db||modules.config.privateLettersEnabled!==true)return null;if(owner)return viewMode==='owner'&&ownerUid?{kind:'owner',key:ownerUid,token:null}:null;return guestActive?{kind:'friend',key:guestToken,token:guestToken}:null;};
 if(db&&modules.config.privateLettersEnabled===true){
  const letterApi=modules.lettersAPI({identity:privateIdentity,rpc:async(n,args,signal)=>{const {data,error}=await db.rpc(n,args).abortSignal(signal);if(error)throw error;return data}});
- privateBadge=modules.lettersAPI.createUnread({identity:privateIdentity,rpc:async(token,signal)=>{const {data,error}=await db.rpc('ws_corner_messages',{p_token:token}).abortSignal(signal);if(error)throw error;return data},changed:()=>{updateIdentity();if(owner){const count=unread+privateBadge.sync('comments');for(const b of dialog.querySelectorAll('[data-unread]'))b.textContent=tr('回声 · 未读 ','Echoes · Unread ')+count;const n=dialog.querySelector('[data-echo-nav] span:last-child');if(n)n.textContent=tr('回声','Echoes')+' '+(count||'')}},visible:()=>!document.hidden});
+ privateBadge=modules.lettersAPI.createUnread({identity:privateIdentity,rpc:async(token,signal)=>{const {data,error}=await db.rpc('ws_corner_messages',{p_token:token}).abortSignal(signal);if(error)throw error;return data},changed:()=>{updateIdentity()},visible:()=>!document.hidden});
  privateLetters=modules.privateLetters({el,tr,api:letterApi,identity:privateIdentity,onUnreadChange:()=>privateBadge.refresh(),findPost:findPrivatePost,openPost:openPostDetail,openComments:kind=>comments.open(kind),openLikes:()=>myLikes(0),openFeedback:()=>notes.openInbox(),openEchoes:()=>openPage('echoes'),leaveGuest,ownerFriends:async()=>(await call('ws_owner_friends')).items||[],deleteArchive:async(id)=>call('ws_letters_archive_delete',{p_thread:id,p_confirm:true})});
  document.addEventListener('ws-language-changed',()=>{updateIdentity();privateLetters.relocalize()});window.addEventListener('focus',()=>privateLetters.revalidate());document.addEventListener('visibilitychange',()=>{if(!document.hidden)privateLetters.revalidate()});setInterval(()=>{if(!document.hidden)privateLetters.revalidate()},30000);window.addEventListener('pagehide',()=>{privateLetters.clear();privateBadge.clear()});window.addEventListener('focus',()=>privateBadge.refresh());document.addEventListener('visibilitychange',()=>{if(!document.hidden)privateBadge.refresh()});setInterval(()=>{if(!document.hidden)privateBadge.refresh()},30000);
 }
