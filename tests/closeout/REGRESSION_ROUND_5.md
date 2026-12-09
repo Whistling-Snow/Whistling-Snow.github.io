@@ -1,0 +1,21 @@
+# V0.9.1 closeout — round 5
+
+Date: 2026-12-09. Pinned source commit: ef158ebd9e15f5608dce1a9d254eb5771f5dddea. Git tree b26b99f1110c4b4c0cc6c1aac91a58aaa0a1bb43; main observed at 7034e1bc5a47b67d14570e105db9c9e7bad70956. Evidence only; not RC/STABLE.
+
+## Verified source
+User-supplied ZIP SHA-256 81b859bb81b5622d75adf78fc6a713ef80c9c00f396a8c8a6012b61c0fe832a8. CRC and archive comment checked; extracted 72 files with path traversal checks. Local git add and git write-tree produced exactly the remote tree SHA above. All 33 external JS files passed Node v22.16.0 --check. No application code changes.
+
+## Integrated browser regression
+Chromium 144.0.7559.96 / Playwright, full HTML and local CSS/JS loaded inline in about:blank. All external navigation/request routes blocked. Native HTTP localhost, HTTPS test origin and file:// navigation were tried separately and rejected by administrator policy (even with intercepted response). Test-only configuration substitution enables feature modules against example.invalid and a synthetic Supabase mock, never production. In offline case original config/runtime gate retained. For seasonal script's relative asset lookup the harness substitutes a synthetic currentScript.src and supplies exact valley SVG. Storage, confirm and RPCs mocked. Initial inline harness error due to missing external script src fixed in harness, not production. Browser did not use native storage or live Supabase auth. 90/90 final assertions, zero reported page errors or intercepted outbound requests in final cases.
+
+- Main integration 64/64: 13 offline desktop light zh, 16 visitor mobile dark en, 15 friend desktop light zh, 8 first-visit mobile dark zh, 12 owner desktop light zh. Seven public routes, language, compact preview and detail navigation, no private entries for visitor, friend-only visibility, avatar choice/profile save, mailbox status and navigation, simulated revocation clears private entry/nav, nickname skip and welcome acknowledgement, Studio content/media/echoes entry and visibility-specific comment checkbox.
+- Admin interaction 17/17: media selection, confirmation before mutation, one successful removal, one linked skip, one simulated Storage error; protected and failed rows retained, failed object not finalized; notification category-specific read; feedback select/cancel/confirm batch delete and refreshed list; zero page errors.
+- Comment moderation 9/9: deleted root placeholder plus remaining visible reply, count excludes deleted root, owner moderation disclosure, cancel without request, explicit delete_thread request with owner token null, refreshed empty discussion, zero page errors.
+
+All data synthetic. Counts are assertion groups, not independent test cases or full acceptance coverage. Browser used full site code and complete local styles with listed harness modifications; synthetic responses include empty defaults for unmodeled RPCs. This does not prove real backend data shapes, authentication, actual image transfer, native browser network, or every device/route/role combination.
+
+## Test DB migration inventory (read only)
+Test project lists nine V0.9.1 migrations: 20261209123556 comment states and friend snowflake; 20261209134441 remark/nickname separation; 20261209141818 scenic avatars; 20261209141917 atomic publish policy; 20261209142132 media delete reservation; 20261209142343 feedback deletion/rate gate; 20261209142517 prune comment tombstones; 20261209142755 welcome/release; 20261209143045 unified owner notifications. Names/versions only, not migration SQL recovery or deployment approval. No production query/write. No SQL write this round.
+
+## Remaining release gates
+Need a browser environment permitting actual HTTP/HTTPS navigation and test-only Supabase connection for real authentication, Edge RPCs, Storage upload/delete, correspondence send/open, end-to-end security checks, and final migration package. Full source transfer is solved, but real transport is blocked in this runtime. No RC tag, merge, production deployment or new requirements. User may assist with environment setup without starting product acceptance. Full reproducible local test scripts, JSON assertion results and source manifest retained in round 5 evidence archive supplied separately. Exclude tests/closeout from production upload.
