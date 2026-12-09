@@ -1,0 +1,8 @@
+/* The original illustration is unchanged; the moon is a native link. */
+.ws-moon-entry{position:absolute;z-index:2;transform:translate(-50%,-50%);border-radius:50%;display:flex;align-items:center;justify-content:center;background:transparent;box-shadow:none;transition:box-shadow .24s ease,background .24s ease;touch-action:manipulation;cursor:pointer}
+.ws-moon-entry[hidden]{display:none!important}
+.ws-moon-entry span{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(calc(-50% + var(--moon-label-shift,0px)));white-space:nowrap;font-size:11px;line-height:1.4;padding:5px 10px;border-radius:20px;color:#fffdf4;background:#354c58e8;opacity:0;pointer-events:none;transition:opacity .2s ease}
+.ws-moon-entry:focus-visible{outline:2px solid #fff8e4;outline-offset:3px;box-shadow:0 0 24px 6px #fff8e480}
+.ws-moon-entry:focus-visible span{opacity:1}
+@media(hover:hover) and (pointer:fine){.ws-moon-entry:hover{box-shadow:0 0 24px 6px #fff8e465;background:#fff8e419}.ws-moon-entry:hover span{opacity:1}}
+@media(prefers-reduced-motion:reduce){.ws-moon-entry,.ws-moon-entry span{transition:none}}

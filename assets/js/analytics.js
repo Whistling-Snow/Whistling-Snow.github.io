@@ -1,6 +1,6 @@
 /* Stage 7B: first-party analytics; no content, course data or credentials persisted. */
 (()=>{'use strict';window.WhistlingSnowModules.analytics=function({db,owner,guest,config}){
- const STORE='ws-analytics-visitor-v1',AUTH='sb-fiqovmuvvshygsvgjfjq-auth-token',TOKEN=/^[0-9a-f]{64}$/;
+ const STORE='ws-analytics-visitor-v1',AUTH='sb-'+new URL(config.url).hostname.split('.')[0]+'-auth-token',TOKEN=/^[0-9a-f]{64}$/;
  let visitor='',active=null,lastRoute=null,revision=0;
  const eligible=()=>{try{return !!db&&!owner()&&!localStorage.getItem(AUTH)}catch{return false}};
  function visitorId(){if(visitor)return visitor;try{let v=localStorage.getItem(STORE);if(!TOKEN.test(v||'')){v=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');localStorage.setItem(STORE,v)}return visitor=v}catch{return ''}}
