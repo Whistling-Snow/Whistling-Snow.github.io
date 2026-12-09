@@ -37,3 +37,9 @@
 .ws-comments .ws-c-author-name[data-tone="8"]{color:#586522;color:light-dark(#586522,#d1dca1)}
 .ws-comments .ws-c-author-name[data-tone="9"]{color:#77506c;color:light-dark(#77506c,#dbafd0)}
 .ws-comments .ws-c-reply-target{cursor:pointer}
+
+/* V0.9.4 — one inline reply composer, no additional nesting. */
+.ws-comments .ws-c-inline-form{margin:8px 0 12px;padding:10px 0 0 10px;border-left:2px solid var(--line);animation:ws-c-enter .18s ease both;min-width:0}
+.ws-comments .ws-c-inline-form .ws-c-input{min-height:68px;box-sizing:border-box}
+.ws-comments .ws-c-reply-button[aria-expanded=true]{color:var(--accent)}
+@media(prefers-reduced-motion:reduce){.ws-comments .ws-c-inline-form{animation:none}}
