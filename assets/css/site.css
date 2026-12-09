@@ -16,3 +16,6 @@
 
 /* Compact release notes, preserving the approved copy. */
 .ws-release ul{margin:8px 0 0;padding-inline-start:1.25em;font-size:14px;line-height:1.7}.ws-release li+li{margin-top:3px}
+
+/* Quiet page scroll: native scrolling remains available; dialogs retain their scrollbars. */
+html{scrollbar-width:none}html::-webkit-scrollbar{display:none}
