@@ -370,5 +370,5 @@ window.addEventListener('pagehide',()=>{if(modules.config.commentsEnabled){comme
 window.addEventListener('pageshow',e=>{if(e.persisted&&modules.config.commentsEnabled)refreshPublic()});
 setInterval(()=>comments.refresh(),30000);
 notes.sync();
-ensureSnowFooter();if(db){db.auth.onAuthStateChange((event,session)=>{const id=session?.user?.id||null;if(ownerUid!==id){privateLetters?.clear();ownerUid=id}analytics.authChanged(!!session);setTimeout(checkSession,0)});checkSession();refreshPublic();analytics.route()}
+ensureSnowFooter();if(db){let authCheckTimer=null,authNeedsRefresh=false;db.auth.onAuthStateChange((event,session)=>{const id=session?.user?.id||null;if(ownerUid!==id){++authRun;privateLetters?.clear();privateBadge?.clear();comments?.clear();if(owner){owner=false;viewMode='owner';purgeRestricted();clearMedia();if(dialog.open)dialog.close();authNeedsRefresh=true}ownerUid=id}analytics.authChanged(!!session);clearTimeout(authCheckTimer);authCheckTimer=setTimeout(()=>{authCheckTimer=null;if(authNeedsRefresh){authNeedsRefresh=false;updateIdentity();refreshPublic(false)}void checkSession()},0)});refreshPublic();analytics.route()}
 })();
