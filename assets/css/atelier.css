@@ -15,3 +15,11 @@
 :root[data-ws-edition=atelier] :is(.ws-form input,.ws-form textarea,.ws-form select,.ws-c-input,.notes-dialog input,.notes-dialog textarea,.pv-dialog input,.pv-dialog textarea){font-family:var(--at-font-ui);border-radius:var(--at-radius)}
 :root[data-ws-edition=atelier] :is(.ws-post,.ws-entry-detail,.notes-body,.pv-body){line-height:1.75}
 :root[data-ws-edition=atelier] :is(.ws-media-card,.ws-attachment-card,.ws-friend-card,.obs-block){border-radius:var(--at-radius)}
+
+/* V0.10.2 mobile Title system: public room mastheads only; desktop and Classic unchanged. */
+@media(max-width:800px){
+ :root[data-ws-edition=atelier] #main>.page{padding-top:30px}
+ :root[data-ws-edition=atelier] #main>.page>.page-intro{padding-bottom:20px;margin-bottom:16px}
+ :root[data-ws-edition=atelier] #main>.page>.page-intro h1{font-size:clamp(36px,10vw,40px);line-height:1.15;margin:9px 0 10px}
+ :root[data-ws-edition=atelier] #main>.page>.page-intro .lede{font-size:14px;line-height:1.6}
+}

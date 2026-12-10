@@ -467,3 +467,16 @@
  :root[data-ws-edition=atelier][data-ws-edition=atelier] dialog.ws-entry-detail.aj-reader[data-aj-focus=true]:has(>.aj-article)>.aj-article{max-width:880px!important}
  :root[data-ws-edition=atelier][data-ws-edition=atelier] dialog.ws-entry-detail.aj-reader:has(>.aj-article)>.aj-article>p{width:100%;min-width:0;overflow-wrap:anywhere}
 }
+
+/* V0.10.2 mobile Journal density: retain content, controls and the desktop reading layout. */
+@media(max-width:800px){
+ :root[data-ws-edition=atelier][data-ws-edition=atelier][data-ws-edition] [data-at-route=journal][data-at-route=journal] .tabs{margin:0 0 12px!important;padding:0 0 4px;gap:16px;justify-content:flex-start}
+ :root[data-ws-edition=atelier] [data-at-route=journal] .tabs>.at-room-label{display:none!important}
+ :root[data-ws-edition=atelier][data-ws-edition=atelier][data-ws-edition] [data-at-route=journal][data-at-route=journal] .tabs button{min-height:44px;min-width:44px;padding:6px 0;font-size:14px}
+ :root[data-ws-edition=atelier][data-ws-edition=atelier][data-ws-edition] [data-at-route=journal][data-at-route=journal] .ws-entry-list>.aj-fragment{padding:16px 0 18px!important}
+ :root[data-ws-edition=atelier][data-ws-edition=atelier][data-ws-edition] [data-at-route=journal][data-at-route=journal] .aj-fragment :is(.ws-entry-preview,.ws-entry-copy,.aj-author){gap:8px!important}
+ :root[data-ws-edition=atelier][data-ws-edition=atelier][data-ws-edition] [data-at-route=journal][data-at-route=journal] .aj-fragment .aj-avatar{width:32px!important;height:32px!important;font-size:19px!important}
+ :root[data-ws-edition=atelier][data-ws-edition=atelier][data-ws-edition] [data-at-route=journal][data-at-route=journal] .aj-fragment .ws-entry-copy>h3{font:600 18px/1.45 var(--sans)!important;margin:0!important;overflow-wrap:anywhere}
+ :root[data-ws-edition=atelier][data-ws-edition=atelier][data-ws-edition] [data-at-route=journal][data-at-route=journal] .aj-fragment .ws-entry-copy>p{font:400 16px/1.65 var(--sans)!important;letter-spacing:0;max-width:100%!important;margin:0!important;overflow-wrap:anywhere}
+ :root[data-ws-edition=atelier][data-ws-edition=atelier][data-ws-edition] [data-at-route=journal][data-at-route=journal] .aj-fragment>.ws-reactions{margin-top:6px!important}
+}
