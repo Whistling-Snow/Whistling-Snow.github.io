@@ -1,0 +1,17 @@
+/* Atelier edition only. Shared markup and business modules remain unchanged. */
+:root[data-ws-edition=atelier]:not([data-season=christmas]){--bg:var(--at-paper);--paper:var(--at-surface);--text:var(--at-ink);--muted:var(--at-muted);--line:var(--at-rule);--accent:var(--at-accent);--soft:var(--at-soft);--serif:var(--at-font-literary);--sans:var(--at-font-ui)}
+:root[data-ws-edition=atelier] :is(.page-intro h1,.section-heading h2,.prose h2){font-family:var(--at-font-literary);font-weight:400}
+:root[data-ws-edition=atelier] .page-intro{margin-bottom:var(--at-space-5)}
+:root[data-ws-edition=atelier] .ctrl{min-height:36px;transition-duration:var(--at-motion)}
+:root[data-ws-edition=atelier] :is(button,a,input,textarea,select):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+:root[data-ws-edition=atelier] .prose{line-height:1.85}
+@media(prefers-reduced-motion:reduce){:root[data-ws-edition=atelier] *, :root[data-ws-edition=atelier] *::before,:root[data-ws-edition=atelier] *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Shared markup, edition-scoped component adapters. Seasonal colors remain authoritative. */
+:root[data-ws-edition=atelier] :is(.ws-dialog,.notes-dialog,.pv-dialog){font-family:var(--at-font-ui);border-radius:var(--at-radius)}
+:root[data-ws-edition=atelier] :is(.ws-head h2,.notes-dialog h2,.pv-dialog h2,.obs-block h2){font-family:var(--at-font-literary);font-weight:400}
+:root[data-ws-edition=atelier] :is(.ws-btn,.pv-button,.ws-c-action,.notes-entry,.ws-custom-select){border-radius:var(--at-radius);transition-duration:var(--at-motion)}
+:root[data-ws-edition=atelier] :is(.ws-form,.ws-grid,.ws-actions,.pv-actions,.ws-c-formbar){gap:var(--at-space-2)}
+:root[data-ws-edition=atelier] :is(.ws-form input,.ws-form textarea,.ws-form select,.ws-c-input,.notes-dialog input,.notes-dialog textarea,.pv-dialog input,.pv-dialog textarea){font-family:var(--at-font-ui);border-radius:var(--at-radius)}
+:root[data-ws-edition=atelier] :is(.ws-post,.ws-entry-detail,.notes-body,.pv-body){line-height:1.75}
+:root[data-ws-edition=atelier] :is(.ws-media-card,.ws-attachment-card,.ws-friend-card,.obs-block){border-radius:var(--at-radius)}

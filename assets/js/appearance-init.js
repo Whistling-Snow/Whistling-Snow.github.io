@@ -1,1 +1,7 @@
-try{document.documentElement.dataset.theme=localStorage.getItem('ws-theme')||'system';document.documentElement.lang=localStorage.getItem('ws-lang')||(navigator.language.toLowerCase().startsWith('zh')?'zh-CN':'en');}catch(e){}
+/* Shared appearance state; independent persisted keys, no auth or route changes. */
+(()=>{'use strict';const root=document.documentElement;const modes=['light','dark','system'];const read=(k,f)=>{try{return localStorage.getItem(k)||f}catch{return f}};const write=(k,v)=>{try{localStorage.setItem(k,v);return true}catch{return false}};const valid=v=>modes.includes(v)?v:'system';
+let theme=valid(read('ws-theme','system'));root.dataset.theme=theme;root.lang=read('ws-lang',navigator.language.toLowerCase().startsWith('zh')?'zh-CN':'en');
+const media=matchMedia('(prefers-color-scheme: dark)');const notify=()=>document.dispatchEvent(new Event('ws-appearance-changed'));function paint(v){theme=valid(v);root.dataset.theme=theme;notify();return theme} window.addEventListener('storage',e=>{if(e.key==='ws-theme'||e.key===null)paint(read('ws-theme','system'))});media.addEventListener('change',notify);
+const api={get theme(){return theme},setTheme(v){const next=valid(v);write('ws-theme',next);return paint(next)},effectiveDark(){return theme==='dark'||theme==='system'&&matchMedia('(prefers-color-scheme: dark)').matches},get edition(){return window.WSEdition.value},setEdition(v){window.WSEdition.set(v)},get season(){return window.WSChristmasPreferences?.resolve()},setSeason(patch){return window.WSChristmasPreferences?.set(patch)}};
+window.WhistlingSnowModules.appearance=Object.freeze(api);
+})();

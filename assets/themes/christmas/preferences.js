@@ -9,4 +9,4 @@ function apply(){const s=resolve();if(s.active){if(root.dataset.season!=='christ
 function set(patch){const old=read();memory=normalize({...old,...patch,...(patch.mode?{period:period()}:{} )});try{localStorage.setItem(KEY,JSON.stringify(memory));available=true;volatile=false}catch{available=false;volatile=true}return applyMemory()}
 function applyMemory(){const s=resolve(memory);if(s.active){if(root.dataset.season!=='christmas')root.dataset.season='christmas';}else if(root.dataset.season==='christmas')delete root.dataset.season;if(root.dataset.wsChSnow!==(s.snow?'on':'off'))root.dataset.wsChSnow=s.snow?'on':'off';return s}
 // Storage failure must not discard the in-memory preference for this document.
-window.WSChristmasPreferences={date,period,resolve,apply,set,read,KEY};apply();})();
+window.WSChristmasPreferences={date,period,resolve,apply,set,read,KEY};window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null){volatile=false;apply()}});apply();})();

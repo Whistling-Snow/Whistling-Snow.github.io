@@ -1,0 +1,50 @@
+:root[data-ws-edition=atelier]{
+ --at-font-literary: Georgia,'Songti SC','Noto Serif CJK SC','STSong',SimSun,serif;
+ --at-font-ui: -apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+ --at-space-1:4px;--at-space-2:8px;--at-space-3:16px;--at-space-4:24px;--at-space-5:40px;--at-space-6:64px;--at-space-7:96px;
+ --at-max:1440px;--at-gutter:clamp(24px,5vw,80px);--at-radius:2px;--at-motion:180ms;--at-ease:cubic-bezier(.2,.7,.3,1);
+ --at-paper:#f5f3ed;--at-surface:#fcfaf5;--at-ink:#253438;--at-muted:#536360;--at-rule:#ced4ce;--at-accent:#496973;--at-soft:#e2e8e3;
+}
+:root[data-ws-edition=atelier][data-theme=dark]{--at-paper:#171e23;--at-surface:#222b31;--at-ink:#e6eae6;--at-muted:#b0bebd;--at-rule:#3b494d;--at-accent:#a8c9d0;--at-soft:#2a3940}
+@media(prefers-color-scheme:dark){:root[data-ws-edition=atelier][data-theme=system]{--at-paper:#171e23;--at-surface:#222b31;--at-ink:#e6eae6;--at-muted:#b0bebd;--at-rule:#3b494d;--at-accent:#a8c9d0;--at-soft:#2a3940}}
+
+/* R2 proposal: shared Atelier palette, not a per-column theme. */
+:root[data-ws-edition=atelier][data-ws-edition=atelier]{--at-paper:#edf2f3;--at-surface:#f8faf9;--at-ink:#243942;--at-muted:#526b75;--at-rule:#c3d0d4;--at-accent:#426d80;--at-soft:#e2eaed;--at-liked:#9a5861}
+:root[data-ws-edition=atelier][data-ws-edition=atelier][data-theme=dark]{--at-paper:#1a282e;--at-surface:#24363e;--at-ink:#e1ebed;--at-muted:#a3bbc4;--at-rule:#3e5660;--at-accent:#a3cad9;--at-soft:#2b4049;--at-liked:#e0a0aa}
+@media(prefers-color-scheme:dark){:root[data-ws-edition=atelier][data-ws-edition=atelier][data-theme=system]{--at-paper:#1a282e;--at-surface:#24363e;--at-ink:#e1ebed;--at-muted:#a3bbc4;--at-rule:#3e5660;--at-accent:#a3cad9;--at-soft:#2b4049;--at-liked:#e0a0aa}}
+/* Resolve semantic aliases on the shared surfaces after seasonal overrides. */
+:root[data-ws-edition=atelier],:root[data-ws-edition=atelier] :is(body>.header,body>#main,body>#footer){--snow-field:var(--soft);--snow-glint:var(--paper);--snow-active:var(--ch-red,var(--at-liked));--snow-button-ink:var(--paper);--snow-comment:color-mix(in srgb,var(--paper) 70%,transparent)}
+
+/* Design system candidate / A+C only. No route-specific selector. */
+:root[data-ws-edition=atelier][data-ws-edition=atelier]{
+  /* Semantic typography roles; no new fonts or webfont requests. */
+  --at-type-caption:10px; --at-type-meta:11px; --at-type-small:12px;
+  --at-type-action:13px; --at-type-body:14px; --at-type-subheading:15px;
+  --at-type-reading:clamp(19px,1.5vw,23px); --at-type-reading-compact:19px;
+  --at-leading-body:1.65; --at-leading-reading:1.85; --at-leading-meta:1.5;
+  /* Existing R2 geometry: preserve approved appearance, do not round to a new grid. */
+  --at-space-tight:3px; --at-space-micro:5px; --at-space-compact:6px;
+  --at-space-small:7px; --at-space-inset:10px; --at-space-inline:12px;
+  --at-space-normal:var(--at-space-3); --at-space-row:11px;
+  --at-radius-media:12px; --at-radius-input:14px; --at-radius-panel:18px;
+  --at-radius-panel-compact:15px; --at-radius-pill:24px; --at-radius-round:50%;
+  --at-control-compact:32px; --at-control-send:34px; --at-control-action:38px;
+  --at-control-secondary:40px; --at-target-touch:44px;
+  --at-avatar-main:43px; --at-avatar-main-compact:38px; --at-avatar-comment:25px;
+  --at-comment-indent:32px; --at-panel-inset:17px; --at-panel-bottom:14px;
+  --at-panel-inset-compact:13px; --at-field-min:62px; --at-field-max:150px;
+  --at-weight-identity:650; --at-weight-label:500; --at-weight-avatar:600;
+}
+/* Bind roles at actual shared surfaces, after seasonal CSS has resolved --bg/--paper/etc. */
+:root[data-ws-edition=atelier],:root[data-ws-edition=atelier] :is(body>.header,body>#main,body>#footer){
+  --at-color-canvas:var(--bg); --at-color-surface:var(--paper);
+  --at-color-text:var(--text); --at-color-muted:var(--muted);
+  --at-color-rule:var(--line); --at-color-accent:var(--accent);
+  --at-color-soft:var(--soft); --at-color-active:var(--snow-active);
+  --at-color-on-accent:var(--snow-button-ink);
+  --at-color-conversation:color-mix(in srgb,var(--at-color-surface) 68%,var(--at-color-canvas));
+  --at-color-avatar:linear-gradient(145deg,var(--at-color-surface),var(--at-color-soft));
+}
+
+/* Shared reading media sizing. */
+:root[data-ws-edition=atelier]{--at-media-pair:320px;--at-media-grid:480px;--at-media-single:420px}

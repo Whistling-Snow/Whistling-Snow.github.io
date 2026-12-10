@@ -1,0 +1,45 @@
+/* Stage 1: Journal-specific layout; shared navigation and appearance remain. Other rooms use the existing site layout. */
+.at-only{display:none!important}
+:root[data-ws-edition=atelier] .at-only{display:block!important}
+:root[data-ws-edition=atelier] [data-at-route=journal] [hidden]{display:none!important}
+:root[data-ws-edition=atelier] [data-at-route=journal] .page-intro h1{font-weight:400;letter-spacing:-.045em}
+:root[data-ws-edition=atelier] [data-at-route=journal] .page-title-en{font-style:italic;font-weight:400}
+:root[data-ws-edition=atelier] [data-at-route=journal] .tabs button{border-radius:0;background:none;border:0;border-bottom:1px solid transparent;color:var(--muted)}
+:root[data-ws-edition=atelier] [data-at-route=journal] .tabs button[aria-selected=true]{border-color:var(--accent);color:var(--text)}
+/* Journal: a broadsheet, not a shared masthead template. */
+:root[data-ws-edition=atelier] [data-at-route=journal]{max-width:1040px;margin:auto}
+:root[data-ws-edition=atelier] [data-at-route=journal] .page-intro{text-align:center;border-bottom:3px double var(--line);padding:24px 0 32px;margin-bottom:12px}
+:root[data-ws-edition=atelier] [data-at-route=journal] .page-intro>.eyebrow{display:none}
+:root[data-ws-edition=atelier] [data-at-route=journal] .page-intro h1{font-size:clamp(56px,8vw,112px);margin:10px 0;line-height:1.05}
+:root[data-ws-edition=atelier] [data-at-route=journal] .page-title-en{display:inline;font-size:.55em;margin-left:.25em}
+:root[data-ws-edition=atelier] [data-at-route=journal] .at-journal-index{display:flex!important;justify-content:space-between;font-size:10px;letter-spacing:.15em;color:var(--muted)}
+:root[data-ws-edition=atelier] [data-at-route=journal] .tabs{justify-content:center;margin:12px 0 36px}
+:root[data-ws-edition=atelier] [data-at-route=journal] .ws-entry-list{display:grid;grid-template-columns:1.35fr 1fr;gap:0 40px}
+:root[data-ws-edition=atelier] [data-at-route=journal] .ws-entry-list>.ws-post{min-width:0;border:0;border-top:1px solid var(--line);padding:24px 0}
+:root[data-ws-edition=atelier] [data-at-route=journal] .ws-entry-list>.ws-post:first-child{grid-row:span 2;border-top:0;border-right:1px solid var(--line);padding:0 32px 24px 0}
+:root[data-ws-edition=atelier] [data-at-route=journal] .ws-entry-list>.ws-post:first-child h3{font:400 clamp(30px,4vw,52px)/1.25 var(--serif)}
+/* Shared interaction: scoped to Atelier; retain existing settings handlers. */
+:root[data-ws-edition=atelier] .ws-ch-popover{border-radius:4px;padding:20px;box-shadow:0 12px 40px #0002}
+:root[data-ws-edition=atelier] .ws-ch-popover .ws-ch-head{border-bottom:1px solid var(--line);padding-bottom:12px}
+:root[data-ws-edition=atelier] .ws-ch-popover button{border-radius:3px}
+:root[data-ws-edition=atelier] .ws-entry-detail{max-width:min(780px,calc(100vw - 24px));border-radius:4px}
+:root[data-ws-edition=atelier] .ws-entry-detail .ws-head{border-bottom:1px solid var(--line)}
+@media(max-width:700px){
+:root[data-ws-edition=atelier] [data-at-route=journal] .ws-entry-list{display:block}
+:root[data-ws-edition=atelier] [data-at-route=journal] .ws-entry-list>.ws-post:first-child{border-right:0;padding:0 0 24px}
+:root[data-ws-edition=atelier] .nav.open{display:grid;grid-template-columns:1fr 1fr;gap:0;padding:18px 24px}
+:root[data-ws-edition=atelier] .nav.open>*{border-bottom:1px solid var(--line);padding:14px 8px;text-align:left}
+}
+/* Unified masthead; independent room bodies. */
+:root[data-ws-edition=atelier] [data-classic-now]{display:none!important}
+:root[data-ws-edition=atelier] .at-index{display:inline!important}
+:root[data-ws-edition=atelier] [data-at-route=journal]{max-width:1120px;margin-inline:auto}
+:root[data-ws-edition=atelier] [data-at-route=journal] .page-intro{grid-column:1/-1;grid-row:1;max-width:none;width:100%;text-align:left;margin:0 0 32px;padding:12px 0 24px;border-bottom:1px solid var(--line)}
+:root[data-ws-edition=atelier] [data-at-route=journal] .page-intro>.eyebrow{display:block}
+:root[data-ws-edition=atelier] [data-at-route=journal] .page-intro h1{font:400 clamp(42px,6vw,76px)/1.12 var(--serif);letter-spacing:-.035em;margin:12px 0}
+:root[data-ws-edition=atelier] [data-at-route=journal] .page-intro .page-title-en{display:inline;font-size:.48em;margin-left:.45em}
+:root[data-ws-edition=atelier] [data-at-route=journal] .at-journal-index{display:none!important}
+:root[data-ws-edition=atelier] .at-nav-caption{display:none!important}
+@media(max-width:800px){:root[data-ws-edition=atelier] .nav.open .at-nav-caption{display:block!important;grid-column:1/-1;font-size:11px;letter-spacing:.14em;color:var(--muted)} }
+:root[data-ws-edition=atelier] .at-room-label{font:italic 14px var(--serif);color:var(--muted);margin-right:auto;align-self:center}
+@media(max-width:700px){:root[data-ws-edition=atelier] .at-room-label{width:100%}}
