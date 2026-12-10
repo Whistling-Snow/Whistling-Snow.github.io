@@ -446,3 +446,24 @@
 :root[data-ws-edition=atelier][data-ws-edition=atelier] dialog.ws-entry-detail.aj-reader[data-aj-focus=true][data-aj-chrome=hidden]>.at-reading-tools{top:0!important}
 
 :root[data-ws-edition=atelier] [data-at-route=journal] .aj-article.ws-entry-compact>.aj-social:not([hidden]){grid-column:1/-1;width:100%;max-width:none;border:1px solid var(--line);border-radius:var(--at-radius-panel);background:var(--at-color-conversation);padding:var(--at-panel-inset);box-sizing:border-box}
+
+/* V0.10.1 Journal: stable full-width route geometry for pending and loaded content. */
+:root[data-ws-edition=atelier] #main.wrap:has(>[data-at-route=journal]){min-width:0}
+@media(min-width:1041px){
+ :root[data-ws-edition=atelier] #main.wrap:has(>[data-at-route=journal]){width:min(1320px,calc(100% - 88px))}
+}
+:root[data-ws-edition=atelier][data-ws-edition=atelier][data-ws-edition=atelier] [data-at-route=journal]{width:100%;max-width:1320px;min-width:0;box-sizing:border-box}
+:root[data-ws-edition=atelier][data-ws-edition=atelier][data-ws-edition=atelier] [data-at-route=journal] :is(.ws-public,.ws-entry-list){width:100%;max-width:none;min-width:0;box-sizing:border-box}
+:root[data-ws-edition=atelier] [data-at-route=journal]:not([data-aj-state=empty])>.empty{display:none!important}
+:root[data-ws-edition=atelier] [data-at-route=journal]:has(>.ws-public)>.aj-initial-status{display:none!important}
+:root[data-ws-edition=atelier] [data-at-route=journal] :is(.aj-initial-status,.ws-public>.ws-status){width:100%;box-sizing:border-box;min-height:96px;margin:0;padding:24px 0;color:var(--muted)}
+@media(min-width:801px){
+ :root[data-ws-edition=atelier][data-ws-edition=atelier][data-ws-edition] [data-at-route=journal][data-at-route=journal] .aj-article .ws-entry-copy{width:100%;max-width:none;min-width:0}
+ :root[data-ws-edition=atelier][data-ws-edition=atelier][data-ws-edition] [data-at-route=journal][data-at-route=journal] .aj-article .ws-entry-copy p{max-width:58em!important}
+}
+@media(min-width:601px){
+ :root[data-ws-edition=atelier][data-ws-edition=atelier] dialog.ws-entry-detail.aj-reader:has(>.aj-article):not([data-aj-focus=true]){width:min(1100px,calc(100% - 48px));max-width:calc(100vw - 48px);--ws-reading-pad:clamp(24px,4vw,52px);padding-inline:var(--ws-reading-pad)}
+ :root[data-ws-edition=atelier][data-ws-edition=atelier] dialog.ws-entry-detail.aj-reader:has(>.aj-article)>.aj-article{width:100%;max-width:820px!important;min-width:0;box-sizing:border-box}
+ :root[data-ws-edition=atelier][data-ws-edition=atelier] dialog.ws-entry-detail.aj-reader[data-aj-focus=true]:has(>.aj-article)>.aj-article{max-width:880px!important}
+ :root[data-ws-edition=atelier][data-ws-edition=atelier] dialog.ws-entry-detail.aj-reader:has(>.aj-article)>.aj-article>p{width:100%;min-width:0;overflow-wrap:anywhere}
+}
