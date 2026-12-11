@@ -1,0 +1,29 @@
+name: RC1 isolated browser acceptance
+on:
+  push:
+    branches: [qa/v0.10.3-preflight]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python .qa/rc1-browser.py
+      - run: python .qa/rc1-business.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rc1-preflight-evidence
+          path: |
+            qa-output/
+            rc1-browser-report.json
+          retention-days: 14
