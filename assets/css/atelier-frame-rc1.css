@@ -89,3 +89,7 @@
 }
 @media(min-width:421px){.ws-compact-label{display:none!important}}
 :root:not([data-ws-edition=atelier]) .ws-compact-label,:root:lang(zh) .ws-compact-label{display:none!important}
+
+/* C5: stable two-line footer action slot even after the server acknowledges snow. */
+:root[data-ws-edition=atelier] #footer>.ws-site-snow,:root[data-ws-edition=atelier] #footer>.notes-entry{height:44px;min-height:44px;max-height:44px;display:flex;align-items:center;justify-content:center;line-height:1.25;padding:3px 4px;align-self:center}
+@media(prefers-reduced-motion:reduce){:root[data-ws-edition=atelier] .hero .ws-living-snow{visibility:hidden!important}}
