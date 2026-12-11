@@ -75,3 +75,17 @@
 :root[data-ws-edition=atelier]:lang(en) #nav a[href="#about"]{--ws-nav-secondary:"关于"}
 :root[data-ws-edition=atelier]:lang(zh) #nav .ws-letters-nav{--ws-nav-secondary:"Letters"}
 :root[data-ws-edition=atelier]:lang(en) #nav .ws-letters-nav{--ws-nav-secondary:"书信"}
+
+/* RC1-C3: compact labels only at very narrow widths. Full text stays in the original link. */
+@media(max-width:420px){
+:root[data-ws-edition=atelier]:lang(en) #nav a:is([href="#photography"],[href="#collection"]){font-size:0;overflow-wrap:normal}
+:root[data-ws-edition=atelier]:lang(en) #nav a:is([href="#photography"],[href="#collection"])::before{font-size:9px}
+:root[data-ws-edition=atelier]:lang(en) #nav a:is([href="#photography"],[href="#collection"])::after{content:none}
+:root[data-ws-edition=atelier]:lang(en) #nav a[href="#photography"]{--ws-nav-secondary:"影像"}
+:root[data-ws-edition=atelier]:lang(en) #nav a[href="#collection"]{--ws-nav-secondary:"收藏"}
+:root[data-ws-edition=atelier]:lang(en) #nav a:is([href="#photography"],[href="#collection"]) .ws-compact-label{display:block;font:500 11px/1.2 var(--sans)}
+:root[data-ws-edition=atelier]:lang(en) #nav a:is([href="#photography"],[href="#collection"])[aria-current=page]::after{content:"";width:24px}
+:root[data-ws-edition=atelier]:lang(zh) #nav a:is([href="#photography"],[href="#collection"])::before{font-size:8px;overflow-wrap:normal}
+}
+@media(min-width:421px){.ws-compact-label{display:none!important}}
+:root:not([data-ws-edition=atelier]) .ws-compact-label,:root:lang(zh) .ws-compact-label{display:none!important}

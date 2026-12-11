@@ -5,7 +5,7 @@ const data={"a":{"names":["雪原","Snowfield"],"chips":["#f3f6f7","#203844","#2
 let current='a',available=true;
 const valid=v=>values.includes(v)?v:'a';
 function read(){try{current=valid(localStorage.getItem(KEY));available=true}catch{available=false}paint()}
-function paint(){root.dataset.wsAtelierPalette=current;const group=document.querySelector('#at-settings-dialog .ws-palette-field');if(group){group.querySelectorAll('[data-ws-palette]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.wsPalette===current)));const zh=root.lang!=='en',note=group.querySelector('.ws-palette-note');note.textContent=(!available?(zh?'偏好仅在本页有效。':'Preference available for this page only. '):'')+(root.dataset.season==='christmas'?(zh?'圣诞期间保留节日配色。':'Christmas colors take priority.'):'')}}
+function paint(){root.dataset.wsAtelierPalette=current;const group=document.querySelector('#at-settings-dialog .ws-palette-field');if(group){group.querySelectorAll('[data-ws-palette]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.wsPalette===current)));const zh=root.lang!=='en',note=group.querySelector('.ws-palette-note');const message=(!available?(zh?'偏好仅在本页有效。':'Preference available for this page only. '):'')+(root.dataset.season==='christmas'?(zh?'圣诞期间保留节日配色。':'Christmas colors take priority.'):'');if(note.textContent!==message)note.textContent=message}}
 function select(v){if(!values.includes(v))return;current=v;try{localStorage.setItem(KEY,v);available=true}catch{available=false}paint()}
 function add(){const d=document.getElementById('at-settings-dialog');if(!d||!d.open||root.dataset.wsEdition!=='atelier')return;
  const zh=root.lang!=='en';let f=d.querySelector('.ws-palette-field');if(f&&f.dataset.lang===(zh?'zh':'en')){paint();return}f?.remove();
@@ -14,7 +14,12 @@ function add(){const d=document.getElementById('at-settings-dialog');if(!d||!d.o
  for(const k of values){const b=document.createElement('button');b.type='button';b.dataset.wsPalette=k;b.setAttribute('aria-pressed',String(current===k));const chips=document.createElement('span');chips.className='ws-palette-chips';chips.setAttribute('aria-hidden','true');for(const color of data[k].chips){const i=document.createElement('i');i.style.backgroundColor=color;chips.append(i)}const label=document.createElement('span');label.textContent=data[k].names[zh?0:1];b.append(chips,label);b.addEventListener('click',()=>select(k));group.append(b)}
  const note=document.createElement('p');note.className='ws-palette-note';f.append(group,note);field.after(f);paint()
 }
-read();const d=document.getElementById('at-settings-dialog');if(d)new MutationObserver(add).observe(d,{childList:true,attributes:true,attributeFilter:['open']});
+read();function bind(){const d=document.getElementById('at-settings-dialog');if(d)new MutationObserver(add).observe(d,{childList:true,attributes:true,attributeFilter:['open']});add()}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
 new MutationObserver(()=>{add();paint()}).observe(root,{attributes:true,attributeFilter:['lang','data-season','data-ws-edition']});
 window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null)read()});
+// Add only aria-hidden presentation labels; native href, visible full text and handlers stay intact.
+function compactNav(){const nav=document.getElementById('nav');if(!nav)return;for(const [route,name] of [['photography','Photo'],['collection','Collect']]){const a=nav.querySelector('a[href="#'+route+'"]');if(!a||a.querySelector('.ws-compact-label'))continue;const span=document.createElement('span');span.className='ws-compact-label';span.setAttribute('aria-hidden','true');span.textContent=name;a.append(span)}}
+function bindNav(){const nav=document.getElementById('nav');if(nav){new MutationObserver(compactNav).observe(nav,{childList:true});compactNav()}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindNav,{once:true});else bindNav();
 })();
