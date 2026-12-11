@@ -141,8 +141,9 @@ function layers17(dt){
 }
 let currentLayers={gust:0,swirl:0};
 function report17(){}
-function draw(dt){frontSnow.length=0;ctx.clearRect(0,0,w,h);if(!enabled||reduced.matches||!w||!h){currentLayers={gust:0,swirl:0};report17();return}clock+=dt;currentLayers=layers17(dt);if(motionMode==='b'){fall(dt,'b');groundGusts()}else if(motionMode==='c'){fall(dt,'c');localEddies(dt);finishDepth()}else if(motionMode==='nature'||motionMode==='explore'||motionMode==='fusion'){fall(dt,'a',true,currentLayers.swirl);groundGusts(currentLayers.gust);localEddies(dt,currentLayers.swirl);finishDepth()}else fall(dt,motionMode);report17()}
-function tick(t){frame=0;if(!enabled||reduced.matches||!visible||document.hidden||!scene.isConnected||disposed)return;try{draw(last?Math.min(.05,(t-last)/1000):0);last=t;frame=requestAnimationFrame(tick)}catch(error){broken=svg;cleanup();console.warn('Living Valley: original artwork restored',error);later()}}function wake(){if(!frame&&enabled&&!reduced.matches&&visible&&!document.hidden&&scene.isConnected&&!disposed){last=0;frame=requestAnimationFrame(tick)}}function stop(){cancelAnimationFrame(frame);frame=0;last=0}
+function clearSnow(){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.restore()}
+function draw(dt){frontSnow.length=0;clearSnow();if(!enabled||reduced.matches||!w||!h){currentLayers={gust:0,swirl:0};report17();return}clock+=dt;currentLayers=layers17(dt);if(motionMode==='b'){fall(dt,'b');groundGusts()}else if(motionMode==='c'){fall(dt,'c');localEddies(dt);finishDepth()}else if(motionMode==='nature'||motionMode==='explore'||motionMode==='fusion'){fall(dt,'a',true,currentLayers.swirl);groundGusts(currentLayers.gust);localEddies(dt,currentLayers.swirl);finishDepth()}else fall(dt,motionMode);report17()}
+function tick(t){frame=0;if(disposed||!scene.isConnected)return;if(!enabled||reduced.matches){draw(0);last=0;return}if(!visible||document.hidden)return;try{draw(last?Math.min(.05,(t-last)/1000):0);last=t;frame=requestAnimationFrame(tick)}catch(error){broken=svg;cleanup();console.warn('Living Valley: original artwork restored',error);later()}}function wake(){if(disposed||!scene.isConnected)return;if(!enabled||reduced.matches){stop();draw(0);return}if(!frame&&visible&&!document.hidden){last=0;frame=requestAnimationFrame(tick)}}function stop(){cancelAnimationFrame(frame);frame=0;last=0}
 
  function align(){const halo=skyWash.firstElementChild,cx=moon.getAttribute('cx');if(halo&&halo.getAttribute('cx')!==cx)halo.setAttribute('cx',cx)}
  const ro=new ResizeObserver(()=>{try{reset(true);wake()}catch(error){broken=svg;cleanup();console.warn('Living Valley: original artwork restored',error);later()}}),io=new IntersectionObserver(([entry])=>{visible=!!entry?.isIntersecting;visible?wake():stop()}),mo=new MutationObserver(align);
@@ -153,9 +154,9 @@ function tick(t){frame=0;if(!enabled||reduced.matches||!visible||document.hidden
  scene.addEventListener('pointerleave',resetInteraction,{...opt,passive:true});scene.addEventListener('focusin',e=>{treeFocus=!!e.target.closest?.('.ch-entry')},opt);scene.addEventListener('focusout',()=>{treeFocus=false},opt);
  scene.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!e.target.closest?.('a,button')&&nearTree(e))exploreUntil=clock+10},{...opt,passive:true});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();resetInteraction()}else wake()},opt);
- reduced.addEventListener('change',()=>{stop();draw(0);wake()},opt);
+ reduced.addEventListener('change',()=>{stop();clearSnow();if(!reduced.matches&&enabled){draw(0);wake()}},opt);
  variant='d';e18Art();motionMode='fusion';enabled=P.resolve().snow;visible=false;scene.append(cv);scene.classList.add('ws-living-valley');ro.observe(scene);io.observe(scene);mo.observe(moon,{attributes:true,attributeFilter:['cx']});reset();wake();
- return {scene,svg,seasonal,dispose:cleanup,sync(){const on=P.resolve().snow;if(on!==enabled){enabled=on;stop();draw(0);wake()}align()}};
+ return {scene,svg,seasonal,dispose:cleanup,sync(){const on=P.resolve().snow;if(on!==enabled){enabled=on;stop();draw(0);wake()}if(reduced.matches)clearSnow();align()}};
  }catch(error){cleanup();throw error}
 }
 function sync(){queued=false;const next=target();if(current&&(!next||next.scene!==current.scene||next.svg!==current.svg||broken===current.svg)){current.dispose();current=null}if(!next)return;if(current){current.sync();return}if(broken===next.svg)return;try{current=mountValley(next.scene,next.svg,next.seasonal);if(!current)broken=next.svg}catch(error){broken=next.svg;console.warn('Living Valley: original artwork retained',error)}}
