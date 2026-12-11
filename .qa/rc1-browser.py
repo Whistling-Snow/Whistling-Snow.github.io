@@ -90,7 +90,8 @@ with sync_playwright() as pw:
           settings(p);choose(p,"edition:classic")
           p.wait_for_function("()=>document.documentElement.dataset.wsEdition==='classic'")
           check("Classic no new canvas",p.locator(".ws-living-snow").count()==0)
-          p.evaluate("WSEdition.set('atelier')");p.locator(".ws-living-snow").wait_for()
+          p.evaluate("WSEdition.set('atelier')");p.locator(".ws-living-snow").wait_for(state="attached")
+          check("Atelier reduced-motion canvas stays hidden",not p.locator(".ws-living-snow").is_visible())
           check("Atelier remount",p.locator(".ws-living-snow").count()==1)
           check("no visitor private letters button",p.locator(".ws-letters-nav").count()==0)
         except Exception as e:
