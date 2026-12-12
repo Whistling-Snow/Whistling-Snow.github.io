@@ -1,4 +1,4 @@
-name: V0.10.4 targeted repair A1
+name: V0.10.4 targeted repair A2 B2
 on:
   push:
     branches: [qa/v0.10.4-repair]
@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: c3312abb7f8046ce25a7e4afd3e10c5134a9971d
+          ref: 46440e5c9a03d6ec29fa10306b0828c5bcbf162a
           path: candidate
           persist-credentials: false
       - uses: actions/setup-python@v5
@@ -31,6 +31,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: v0104-a1-targeted-evidence
+          name: v0104-b2-targeted-evidence
           path: qa-output/v0104-a1-report.json
           retention-days: 14
