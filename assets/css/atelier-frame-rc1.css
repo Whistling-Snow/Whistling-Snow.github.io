@@ -169,3 +169,11 @@
 @media(prefers-color-scheme:dark){:root[data-ws-edition=atelier]:not([data-ws-ch-work]):not([data-season=christmas])[data-ws-atelier-palette="auto"][data-theme=system]{--at-paper:#181b20;--at-surface:#242a32;--at-ink:#e4eaf0;--at-muted:#aebdc9;--at-rule:#414a55;--at-accent:#9bc8eb;--at-soft:#273746}}
 :root[data-ws-edition=atelier] .ws-comments:not(.aj-social) .ws-c-manage[open]>.ws-c-manage-options{inset-inline-start:0;inset-inline-end:auto}
 :root[data-ws-edition=atelier] #main>.page:has(>.empty:not([hidden]))>.ws-public:empty{margin:0}
+
+/* Keep the holiday's subtle text readable in Atelier light mode. Classic/manual colors are unaffected. */
+:root[data-ws-edition=atelier][data-season=christmas][data-ws-atelier-palette=auto][data-theme=light],
+:root[data-ws-edition=atelier][data-season=christmas][data-ws-atelier-palette=auto][data-theme=light] :is(body>.header,body>#main,body>#footer){--muted:#536052}
+@media(prefers-color-scheme:light){
+:root[data-ws-edition=atelier][data-season=christmas][data-ws-atelier-palette=auto][data-theme=system],
+:root[data-ws-edition=atelier][data-season=christmas][data-ws-atelier-palette=auto][data-theme=system] :is(body>.header,body>#main,body>#footer){--muted:#536052}
+}
