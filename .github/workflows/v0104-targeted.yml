@@ -1,36 +1,44 @@
-name: V0.10.4 targeted repair A2 B5
+name: V0.10.4 B5 full regression
 on:
   push:
     branches: [qa/v0.10.4-repair]
 permissions:
   contents: read
 jobs:
-  targeted:
+  full:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: dc1594e09c96068a7e96a351d02ff59e63b2704e
-          path: baseline
-          persist-credentials: false
       - uses: actions/checkout@v4
         with:
           ref: e68ad8efa7584f969db7b39febbc8e246053f95c
           path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: dc1d3b05cfdc8ecec8051e763b5a9a2dfb6c6543
+          path: full-qa
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: pip install playwright==1.51.0
       - run: python -m playwright install --with-deps chromium
-      - run: python .qa/v0104-targeted.py
+      - name: Reuse original isolated browser matrix
+        working-directory: candidate
+        run: python ../full-qa/.qa/rc1-browser.py
+      - name: Reuse original synthetic business matrix
+        if: success() || failure()
+        working-directory: candidate
+        run: |
+          mkdir -p .qa
+          cp ../full-qa/.qa/sdk-fixture.js .qa/sdk-fixture.js
+          python ../full-qa/.qa/rc1-business.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: v0104-b5-targeted-evidence
-          path: qa-output/v0104-a1-report.json
+          name: v0104-b5-full-regression-evidence
+          path: |
+            candidate/qa-output/
+            candidate/rc1-browser-report.json
           retention-days: 14
