@@ -1,44 +1,106 @@
-name: V0.10.4 B5 full regression
+name: V0.10.4 B5 performance diagnostic
 on:
   push:
     branches: [qa/v0.10.4-repair]
 permissions:
   contents: read
 jobs:
-  full:
+  diagnostic:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: dc1594e09c96068a7e96a351d02ff59e63b2704e
+          path: baseline
+          persist-credentials: false
       - uses: actions/checkout@v4
         with:
           ref: e68ad8efa7584f969db7b39febbc8e246053f95c
           path: candidate
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: dc1d3b05cfdc8ecec8051e763b5a9a2dfb6c6543
-          path: full-qa
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: pip install playwright==1.51.0
       - run: python -m playwright install --with-deps chromium
-      - name: Reuse original isolated browser matrix
-        working-directory: candidate
-        run: python ../full-qa/.qa/rc1-browser.py
-      - name: Reuse original synthetic business matrix
-        if: success() || failure()
-        working-directory: candidate
+      - name: Exact static assets and repeated isolated navigation
         run: |
-          mkdir -p .qa
-          cp ../full-qa/.qa/sdk-fixture.js .qa/sdk-fixture.js
-          python ../full-qa/.qa/rc1-business.py
+          python - <<'PY'
+          import gzip,re,json,statistics,time,hashlib
+          from pathlib import Path
+          from html.parser import HTMLParser
+          from urllib.parse import urlsplit
+          import subprocess
+          class Assets(HTMLParser):
+              def __init__(self):
+                  super().__init__();self.items=[]
+              def handle_starttag(self,t,a):
+                  d=dict(a)
+                  if t=='script' and 'src' in d:self.items.append((t,d['src'],'async' not in d and 'defer' not in d))
+                  if t=='link' and d.get('rel')=='stylesheet':self.items.append((t,d['href'],False))
+          asset_report={}
+          for tag in ['baseline','candidate']:
+              root=Path(tag)
+              parser=Assets();parser.feed((root/'index.html').read_text())
+              items=[]
+              for kind,url,blocking in parser.items:
+                  u=urlsplit(url)
+                  if u.scheme or u.netloc:continue
+                  body=(root/u.path).read_bytes()
+                  items.append(dict(path=u.path,kind=kind,blocking=blocking,raw=len(body),gzip=len(gzip.compress(body))))
+              asset_report[tag]={'count':len(items),'raw':sum(x['raw'] for x in items),'gzip_independent_estimate':sum(x['gzip'] for x in items),'blocking':[{k:v for k,v in x.items() if k!='blocking'} for x in items if x['blocking']],'largest':sorted(items,key=lambda x:x['raw'],reverse=True)[:8]}
+          # Reuse the existing fictional SDK and intercepted setup. No external browser requests.
+          source=Path('.qa/v0104-targeted.py').read_text()
+          prefix=source.split('with sync_playwright() as pw:',1)[0]
+          ns={}
+          exec(compile(prefix,'.qa/v0104-targeted.py','exec'),ns)
+          samples=[]
+          with ns['sync_playwright']() as pw:
+              browser=pw.chromium.launch(args=['--host-resolver-rules=MAP * ~NOTFOUND'])
+              for role,width in [('visitor',390),('visitor',1440),('friend',390)]:
+                  for rep in range(5):
+                      for tag in (['baseline','candidate'] if rep%2==0 else ['candidate','baseline']):
+                          ns['ROOT']=Path(tag).resolve()
+                          c=None
+                          try:
+                              start=time.perf_counter()
+                              c,p,req=ns['setup'](browser,role,width)
+                              if role=='friend':p.locator('.ws-letters-nav').wait_for()
+                              ready=(time.perf_counter()-start)*1000
+                              nav=p.evaluate("()=>{const n=performance.getEntriesByType('navigation')[0];return {dcl:n.domContentLoadedEventEnd,load:n.loadEventEnd,resources:performance.getEntriesByType('resource').length}}")
+                              t=time.perf_counter();p.locator('#nav a[href="#journal"]').click();p.locator('.ws-public .ws-post').first.wait_for();journal=(time.perf_counter()-t)*1000
+                              samples.append(dict(tag=tag,role=role,width=width,rep=rep,ready_ms=round(ready,1),journal_ms=round(journal,1),**nav))
+                          except Exception as e:ns['errors'].append(f'{tag}/{role}/{width}/{rep}: {e}')
+                          finally:
+                              if c:c.close()
+              browser.close()
+          groups=[]
+          for role,width in [('visitor',390),('visitor',1440),('friend',390)]:
+              for tag in ['baseline','candidate']:
+                  xs=[x for x in samples if (x['role'],x['width'],x['tag'])==(role,width,tag)]
+                  groups.append(dict(tag=tag,role=role,width=width,n=len(xs),**({k:round(statistics.median(x[k] for x in xs),1) for k in ['ready_ms','journal_ms','dcl','load','resources']} if xs else {})))
+          # Optional actual public network measurement: static HTTP GET only. No page execution or database requests.
+          remote=[]
+          for url,local in [('https://whistling-snow.github.io/','index.html'),('https://whistling-snow.github.io/assets/css/site.css?v=0.9.7-r1','assets/css/site.css'),('https://whistling-snow.github.io/assets/js/site.js?v=0.10.3-home','assets/js/site.js')]:
+              for rep in range(3):
+                  file=Path('qa-output/static-probe.bin')
+                  try:
+                      r=subprocess.run(['curl','-sS','--max-time','12','--connect-timeout','5','--compressed','-o',str(file),'-w','%{http_code} %{time_starttransfer} %{time_total} %{size_download}',url],capture_output=True,text=True)
+                      result=r.stdout.split()
+                      remote.append(dict(path=local,rep=rep,exit=r.returncode,http=result[0] if len(result)==4 else None,ttfb_s=float(result[1]) if len(result)==4 else None,total_s=float(result[2]) if len(result)==4 else None,transfer_bytes=int(float(result[3])) if len(result)==4 else None,exact_baseline=(r.returncode==0 and file.is_file() and file.read_bytes()==(Path('baseline')/local).read_bytes())))
+                  finally:file.unlink(missing_ok=True)
+          report=dict(scope='Repeated isolated Chromium with fictional SDK; public static HTTP GET only from GitHub runner. No real account, DB or website JS executed on network; no production user timing claim.',assets=asset_report,medians=groups,samples=samples,static_network=remote,errors=ns['errors'])
+          Path('qa-output/performance-b5.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(dict(assets=asset_report,medians=groups,static_network=remote,errors=ns['errors']),indent=2))
+          if ns['errors'] or len(samples)!=30:raise SystemExit(1)
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: v0104-b5-full-regression-evidence
-          path: |
-            candidate/qa-output/
-            candidate/rc1-browser-report.json
+          name: v0104-b5-performance-diagnostic
+          path: qa-output/performance-b5.json
           retention-days: 14
