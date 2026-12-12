@@ -11,12 +11,15 @@ SDK=(QA_ROOT/'.qa/sdk-fixture.js').read_text()
 SDK=SDK.replace("window.__qaRpcCalls=[];", """window.__qaRpcCalls=[];window.__qaDeleteCalls=[];
 let qaDraft={id:'00000000-0000-4000-8000-000000000777',revision:7,thread_id:null,subject:'QA draft',body:'QA synthetic body',stamp:'snowpine',recipients:[],updated_at:'2026-12-10T00:00:00Z'};
 const qaComment={id:'00000000-0000-4000-8000-000000000888',state:'visible',author_name:'QA Commenter',author_avatar:'snow',body:'QA comment',created_at:'2026-12-10T00:00:00Z',liked:false,like_count:0,reply_count:0,mine:false};""")
-SDK=SDK.replace("case'ws_letters_list':case'ws_letters_drafts':case'ws_corner_timeline':return result({items:[],total:0});","""case'ws_letters_list':case'ws_corner_timeline':return result({items:[],total:0});
+SDK=SDK.replace("case'ws_letters_list':case'ws_letters_drafts':case'ws_corner_timeline':return result({items:[],total:0});","""case'ws_letters_list':return result({items:[],total:0});
+case'ws_corner_timeline':return result({items:rpcArgs.p_filter==='letters'?[]:[{kind:'like',post_id:rows[1].id,title:'QA_PUBLIC_FRAGMENT',at:'2026-12-10T00:00:00Z'}],total:rpcArgs.p_filter==='letters'?0:1});
+case'ws_comments_notifications':return result({items:[],unread_count:0,total:0});
+case'ws_owner_message_feed':return result({items:[{id:'qa-inactive',kind:'like',event_type:'like',currently_liked:false,actor:'QA_CANCELLED',title:'QA',created_at:'2026-12-10T00:00:00Z',read_at:'2026-12-10T00:00:00Z'},{id:'qa-active',kind:'like',event_type:'like',currently_liked:true,actor:'QA_ACTIVE',title:'QA',created_at:'2026-12-10T00:00:00Z',read_at:'2026-12-10T00:00:00Z'}],total:2,counts:{total:0,like:0,comment:0,feedback:0}});
 case'ws_letters_drafts':return result({items:qaDraft&&(!rpcArgs.p_id||rpcArgs.p_id===qaDraft.id)?[qaDraft]:[],total:qaDraft?1:0});
 case'ws_letters_draft_delete':window.__qaDeleteCalls.push({id:rpcArgs.p_id,revision:rpcArgs.p_revision});if(window.__qaDeleteMode==='conflict')return result(null,{code:'40001',message:'Synthetic conflict'});if(window.__qaDeleteMode==='false')return result({deleted:false});if(!qaDraft||rpcArgs.p_id!==qaDraft.id||rpcArgs.p_revision!==qaDraft.revision)return result(null,{code:'42501'});qaDraft=null;return result({deleted:true});
 case'ws_comments_list':return result({enabled:true,visible_count:1,items:rpcArgs.p_root_id?[]:[{...qaComment}],total:rpcArgs.p_root_id?0:1});
 case'ws_owner_comment_states':return result((rpcArgs.p_ids||[]).map(post_id=>({post_id,enabled:true})));""")
-OUT=ROOT/'qa-output'; OUT.mkdir(exist_ok=True)
+OUT=QA_ROOT/'qa-output'; OUT.mkdir(exist_ok=True)
 checks=[]; errors=[]
 def check(n,v):
     checks.append({'name':n,'pass':bool(v)})
@@ -130,6 +133,105 @@ def check_studio(p):
     d.locator('.ws-c-item').first.wait_for(state='visible')
     check('Studio directly opens comment manager',d.locator('.ws-comments').is_visible() and d.locator('.ws-c-toggle').get_attribute('aria-expanded')=='true')
     p.keyboard.press('Escape')
+
+def check_appearance(p,width):
+    p.evaluate("WSEdition.set('atelier')")
+    p.set_viewport_size({'width':width,'height':740 if width<800 else 900})
+    p.locator('#theme').click()
+    dlg=p.locator('#at-settings-dialog[open]')
+    dlg.locator('[data-ws-palette="auto"]').wait_for()
+    check(f'appearance/{width} all four palette choices',dlg.locator('[data-ws-palette]').count()==4)
+    dlg.locator('[data-choice="theme:light"]').click()
+    dlg.locator('[data-choice="season:christmas"]').click()
+    wait(p,"()=>document.documentElement.dataset.season==='christmas'")
+    dlg.locator('[data-ws-palette="auto"]').click()
+    color=lambda:p.evaluate("()=>getComputedStyle(document.querySelector('#main')).getPropertyValue('--bg').trim()")
+    check(f'appearance/{width} auto Christmas palette',color()=='#f7f1e4')
+    for palette,bg in [('a','#f3f6f7'),('b','#f8f3e9'),('c','#f2f4ea')]:
+        dlg.locator(f'[data-ws-palette="{palette}"]').click()
+        check(f'appearance/{width} manual {palette} retains season',color()==bg and p.locator('html').get_attribute('data-season')=='christmas')
+    dlg.locator('[data-choice="theme:dark"]').click()
+    check(f'appearance/{width} dark palette',color()=='#1a1e1b')
+    dlg.locator('[data-choice="theme:light"]').click()
+    fit=dlg.evaluate("""e=>({h:e.scrollHeight,client:e.clientHeight,w:e.scrollWidth,cw:e.clientWidth})""")
+    check(f'appearance/{width} no horizontal overflow',fit['w']<=fit['cw']+1)
+    check(f'appearance/{width} compact vertical fit',fit['h']<=fit['client']+2)
+    snow=dlg.locator('input[role="switch"]')
+    snow.click();wait(p,"()=>document.documentElement.dataset.wsChSnow==='off'")
+    check(f'appearance/{width} switch off',not snow.is_checked())
+    snow.click();wait(p,"()=>document.documentElement.dataset.wsChSnow==='on'")
+    dlg.locator('[data-choice="season:classic"]').click()
+    dlg.locator('[data-close]').click()
+    check(f'appearance/{width} manual preference persisted',p.evaluate("localStorage.getItem('ws-atelier-palette-v1')")=='c')
+    p.reload(wait_until='load')
+    check(f'appearance/{width} reload palette',p.locator('html').get_attribute('data-ws-atelier-palette')=='c')
+    for route in ['photography','collection','about']:
+        p.locator(f'#nav a[href="#{route}"]').click()
+        p.wait_for_timeout(200)
+        size=p.evaluate("()=>({h:document.documentElement.scrollHeight,v:innerHeight,w:document.documentElement.scrollWidth,vw:innerWidth})")
+        check(f'short page/{route}/{width} no horizontal overflow',size['w']<=size['vw']+2)
+        check(f'short page/{route}/{width} single screen',size['h']<=size['v']+2)
+    p.locator('#footer .notes-entry').click()
+    d=p.locator('dialog.notes-dialog[open]')
+    check('feedback choices consolidated',d.locator('input[name="notes-category"]').count()==3 and d.locator('input[value="suggestion"]').count()==1 and d.locator('input[value="design"]').count()==0)
+    p.keyboard.press('Escape')
+def friend_corner(p):
+    p.locator('.ws-identity').click()
+    p.get_by_role('button',name='朋友的一隅',exact=True).click()
+    p.locator('.pv-dialog[open] .pv-corner-nav').wait_for()
+    return p.locator('.pv-dialog[open]')
+def check_friend_b(p):
+    d=friend_corner(p)
+    check('exit visible button',d.locator('.pv-exit').is_visible())
+    d.locator('.pv-profile-edit').click()
+    d.locator('.pv-avatar-picker').wait_for()
+    check('avatar grid collapsed',d.locator('.pv-avatars').is_hidden())
+    d.locator('.pv-avatar-picker summary').click()
+    check('avatar options remain',d.locator('.pv-avatar-choice:visible').count()>1)
+    d.locator('.pv-avatar-picker summary').click()
+    d.get_by_role('button',name='← 我的一隅').click()
+    d.locator('.pv-corner-entry').filter(has_text='消息').click()
+    d.locator('.pv-navrow').filter(has_text='评论通知').click()
+    inbox=p.locator('dialog.ws-c-inbox[open]')
+    inbox.wait_for()
+    inbox.locator('.ws-c-inbox-body').get_by_text('暂时没有评论通知。',exact=True).wait_for()
+    check('messages retained beneath child inbox',d.is_visible())
+    inbox.locator('.ws-head button').click()
+    check('close inbox returns messages',d.locator('.pv-title').inner_text()=='消息')
+    d.get_by_role('button',name='← 我的一隅').click()
+    d.locator('.pv-corner-entry').filter(has_text='足迹').click()
+    d.locator('.pv-tab').filter(has_text='喜欢').click()
+    d.locator('.pv-navrow').filter(has_text='QA_PUBLIC_FRAGMENT').click()
+    p.locator('dialog.ws-entry-detail[open]').wait_for()
+    p.locator('dialog.ws-entry-detail[open] .ws-head .ws-btn').last.click()
+    check('timeline filter restored on reader close',d.locator('.pv-tab[aria-selected="true"]').inner_text()=='喜欢')
+    d.locator('.pv-close').last.click()
+def check_owner_b(p):
+    p.locator('.ws-identity').click()
+    p.get_by_role('button',name='进入 Studio',exact=True).click()
+    p.locator('.ws-side-nav').get_by_text('内容管理',exact=True).click()
+    row=p.locator('.ws-row').filter(has_text='QA_PUBLIC_FRAGMENT')
+    row.get_by_role('button',name='喜欢名单',exact=True).click()
+    d=p.locator('dialog.ws-owner-likes[open]')
+    d.wait_for()
+    check('owner likes uses shared light surface',d.evaluate("e=>getComputedStyle(e).backgroundColor===getComputedStyle(document.querySelector('dialog.ws-full')).backgroundColor"))
+    d.locator('.ws-head button').click()
+    row.get_by_role('button',name='评论管理',exact=True).click()
+    detail=p.locator('dialog.ws-entry-detail[open]')
+    summary=detail.locator('.ws-c-manage summary').first
+    summary.wait_for()
+    summary.scroll_into_view_if_needed()
+    xy=lambda:summary.evaluate("e=>[e.offsetLeft,e.offsetTop,e.parentElement.getBoundingClientRect().width,e.parentElement.getBoundingClientRect().height]")
+    before=xy();summary.click()
+    check('comment management trigger stays stable',all(abs(a-b)<=1 for a,b in zip(before,xy())))
+    check('comment management actions retained',detail.locator('.ws-c-manage[open] .ws-c-manage-options button:visible').count()==4)
+    detail.locator('.ws-head .ws-btn').last.click()
+    p.locator('.ws-side-nav').get_by_text('回声',exact=False).click()
+    p.locator('[data-obs-tab="messages"]').click()
+    p.locator('.obs-message-row').filter(has_text='QA_ACTIVE').wait_for()
+    check('cancelled like hidden but active displayed',p.locator('.obs-message-row').filter(has_text='QA_CANCELLED').count()==0)
+    p.locator('.ws-side-bottom').get_by_text('返回网站',exact=True).click()
+
 with sync_playwright() as pw:
     browser=pw.chromium.launch(args=['--host-resolver-rules=MAP * ~NOTFOUND'])
     for tag in ['baseline','candidate']:
@@ -147,11 +249,17 @@ with sync_playwright() as pw:
                             p.locator('#nav a[href="#journal"]').click()
                             check_comments(p,tag+'/journal',1)
                             check_delete(p,role)
-                    if tag=='candidate' and role=='visitor':check_footer(p,req,width)
+                            p.locator('#nav a[href="#home"]').click()
+                            check_friend_b(p)
+                    if tag=='candidate' and role=='visitor':
+                        check_footer(p,req,width)
+                        check_appearance(p,width)
                     if tag=='candidate' and role=='owner':
                         check_studio(p)
                         p.locator('.ws-side-bottom').get_by_text('返回网站',exact=True).click()
                         check_delete(p,role)
+                        p.locator('#nav a[href="#home"]').click()
+                        check_owner_b(p)
                 except Exception as e:errors.append(f'{tag}/{role}/{width}: {traceback.format_exc()}')
                 finally:
                     if c:c.close()
