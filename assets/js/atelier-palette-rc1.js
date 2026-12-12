@@ -1,11 +1,11 @@
 /* RC1-C2: independent Atelier color preference; original appearance dialog remains owner of all other settings. */
 (()=>{'use strict';
-const root=document.documentElement,KEY='ws-atelier-palette-v1',values=["a","b","c"];
-const data={"a":{"names":["雪原","Snowfield"],"chips":["#f3f6f7","#203844","#275d79"]},"b":{"names":["冬日书刊","Winter Issue"],"chips":["#f8f3e9","#372e2a","#8e403b"]},"c":{"names":["松林","Pinewood"],"chips":["#f2f4ea","#2c4035","#426b51"]}};
-let current='a',available=true;
-const valid=v=>values.includes(v)?v:'a';
+const root=document.documentElement,KEY='ws-atelier-palette-v1',values=["auto","a","b","c"];
+const data={"auto":{"names":["随季节","Seasonal"],"chips":["#f7f1e4","#204c37","#8e403b"]},"a":{"names":["雪原","Snowfield"],"chips":["#f3f6f7","#203844","#275d79"]},"b":{"names":["冬日书刊","Winter Issue"],"chips":["#f8f3e9","#372e2a","#8e403b"]},"c":{"names":["松林","Pinewood"],"chips":["#f2f4ea","#2c4035","#426b51"]}};
+let current='auto',available=true;
+const valid=v=>values.includes(v)?v:'auto';
 function read(){try{current=valid(localStorage.getItem(KEY));available=true}catch{available=false}paint()}
-function paint(){root.dataset.wsAtelierPalette=current;const group=document.querySelector('#at-settings-dialog .ws-palette-field');if(group){group.querySelectorAll('[data-ws-palette]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.wsPalette===current)));const zh=root.lang!=='en',note=group.querySelector('.ws-palette-note');const message=(!available?(zh?'偏好仅在本页有效。':'Preference available for this page only. '):'')+(root.dataset.season==='christmas'?(zh?'圣诞期间保留节日配色。':'Christmas colors take priority.'):'');if(note.textContent!==message)note.textContent=message}}
+function paint(){root.dataset.wsAtelierPalette=current;const group=document.querySelector('#at-settings-dialog .ws-palette-field');if(group){group.querySelectorAll('[data-ws-palette]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.wsPalette===current)));const zh=root.lang!=='en',note=group.querySelector('.ws-palette-note');const message=(!available?(zh?'偏好仅在本页有效。':'Preference available for this page only. '):'')+(zh?'随季节使用节日配色；手动选色保留季节装饰。':'Seasonal follows the holiday palette; manual colors keep seasonal decorations.');if(note.textContent!==message)note.textContent=message}}
 function select(v){if(!values.includes(v))return;current=v;try{localStorage.setItem(KEY,v);available=true}catch{available=false}paint()}
 function add(){const d=document.getElementById('at-settings-dialog');if(!d||!d.open||root.dataset.wsEdition!=='atelier')return;
  const zh=root.lang!=='en';let f=d.querySelector('.ws-palette-field');if(f&&f.dataset.lang===(zh?'zh':'en')){paint();return}f?.remove();
