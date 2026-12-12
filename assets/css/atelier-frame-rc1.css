@@ -162,3 +162,10 @@
 :root[data-ws-edition=atelier] .ws-owner-likes .ws-login-content{padding:0}
 :root[data-ws-edition=atelier] .notes-dialog:has(.notes-empty-state){min-height:0}
 :root[data-ws-edition=atelier] .notes-empty-state{margin:12px 0;color:var(--muted)}
+
+/* Auto uses the original Snowfield outside the Christmas period. */
+:root[data-ws-edition=atelier]:not([data-ws-ch-work]):not([data-season=christmas])[data-ws-atelier-palette="auto"]{--at-paper:#f3f6f7;--at-surface:#edf2f4;--at-ink:#203844;--at-muted:#506873;--at-rule:#bacbd1;--at-accent:#275d79;--at-soft:#e3ebee}
+:root[data-ws-edition=atelier]:not([data-ws-ch-work]):not([data-season=christmas])[data-ws-atelier-palette="auto"][data-theme=dark]{--at-paper:#181b20;--at-surface:#242a32;--at-ink:#e4eaf0;--at-muted:#aebdc9;--at-rule:#414a55;--at-accent:#9bc8eb;--at-soft:#273746}
+@media(prefers-color-scheme:dark){:root[data-ws-edition=atelier]:not([data-ws-ch-work]):not([data-season=christmas])[data-ws-atelier-palette="auto"][data-theme=system]{--at-paper:#181b20;--at-surface:#242a32;--at-ink:#e4eaf0;--at-muted:#aebdc9;--at-rule:#414a55;--at-accent:#9bc8eb;--at-soft:#273746}}
+:root[data-ws-edition=atelier] .ws-comments:not(.aj-social) .ws-c-manage[open]>.ws-c-manage-options{inset-inline-start:0;inset-inline-end:auto}
+:root[data-ws-edition=atelier] #main>.page:has(>.empty:not([hidden]))>.ws-public:empty{margin:0}
