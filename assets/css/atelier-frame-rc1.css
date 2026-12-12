@@ -1,13 +1,13 @@
-/* Exact 18R2 hybrid working palettes. Seasonal and Classic colors retain priority. */
-:root[data-ws-edition=atelier]:not([data-season=christmas])[data-ws-atelier-palette="a"]{--at-paper:#f3f6f7;--at-surface:#edf2f4;--at-ink:#203844;--at-muted:#506873;--at-rule:#bacbd1;--at-accent:#275d79;--at-soft:#e3ebee}
-:root[data-ws-edition=atelier]:not([data-season=christmas])[data-ws-atelier-palette="a"][data-theme=dark]{--at-paper:#181b20;--at-surface:#242a32;--at-ink:#e4eaf0;--at-muted:#aebdc9;--at-rule:#414a55;--at-accent:#9bc8eb;--at-soft:#273746}
-@media(prefers-color-scheme:dark){:root[data-ws-edition=atelier]:not([data-season=christmas])[data-ws-atelier-palette="a"][data-theme=system]{--at-paper:#181b20;--at-surface:#242a32;--at-ink:#e4eaf0;--at-muted:#aebdc9;--at-rule:#414a55;--at-accent:#9bc8eb;--at-soft:#273746}}
-:root[data-ws-edition=atelier]:not([data-season=christmas])[data-ws-atelier-palette="b"]{--at-paper:#f8f3e9;--at-surface:#f2ebdf;--at-ink:#372e2a;--at-muted:#6c6055;--at-rule:#cfc2b0;--at-accent:#8e403b;--at-soft:#eee5d7}
-:root[data-ws-edition=atelier]:not([data-season=christmas])[data-ws-atelier-palette="b"][data-theme=dark]{--at-paper:#1d1c1b;--at-surface:#2c2926;--at-ink:#ece7df;--at-muted:#c0b6a9;--at-rule:#4b4540;--at-accent:#edb0a0;--at-soft:#3b302b}
-@media(prefers-color-scheme:dark){:root[data-ws-edition=atelier]:not([data-season=christmas])[data-ws-atelier-palette="b"][data-theme=system]{--at-paper:#1d1c1b;--at-surface:#2c2926;--at-ink:#ece7df;--at-muted:#c0b6a9;--at-rule:#4b4540;--at-accent:#edb0a0;--at-soft:#3b302b}}
-:root[data-ws-edition=atelier]:not([data-season=christmas])[data-ws-atelier-palette="c"]{--at-paper:#f2f4ea;--at-surface:#e9eee1;--at-ink:#2c4035;--at-muted:#536959;--at-rule:#c2cbb9;--at-accent:#426b51;--at-soft:#e2e9da}
-:root[data-ws-edition=atelier]:not([data-season=christmas])[data-ws-atelier-palette="c"][data-theme=dark]{--at-paper:#1a1e1b;--at-surface:#262d27;--at-ink:#e4ebe2;--at-muted:#b1c1b0;--at-rule:#414c43;--at-accent:#a4d1ad;--at-soft:#29392e}
-@media(prefers-color-scheme:dark){:root[data-ws-edition=atelier]:not([data-season=christmas])[data-ws-atelier-palette="c"][data-theme=system]{--at-paper:#1a1e1b;--at-surface:#262d27;--at-ink:#e4ebe2;--at-muted:#b1c1b0;--at-rule:#414c43;--at-accent:#a4d1ad;--at-soft:#29392e}}
+/* A2: manual Atelier palettes take priority over seasonal surface colors; seasonal art and Classic are untouched. */
+:root[data-ws-edition=atelier]:not([data-ws-ch-work])[data-ws-atelier-palette="a"]{--at-paper:#f3f6f7;--at-surface:#edf2f4;--at-ink:#203844;--at-muted:#506873;--at-rule:#bacbd1;--at-accent:#275d79;--at-soft:#e3ebee}
+:root[data-ws-edition=atelier]:not([data-ws-ch-work])[data-ws-atelier-palette="a"][data-theme=dark]{--at-paper:#181b20;--at-surface:#242a32;--at-ink:#e4eaf0;--at-muted:#aebdc9;--at-rule:#414a55;--at-accent:#9bc8eb;--at-soft:#273746}
+@media(prefers-color-scheme:dark){:root[data-ws-edition=atelier]:not([data-ws-ch-work])[data-ws-atelier-palette="a"][data-theme=system]{--at-paper:#181b20;--at-surface:#242a32;--at-ink:#e4eaf0;--at-muted:#aebdc9;--at-rule:#414a55;--at-accent:#9bc8eb;--at-soft:#273746}}
+:root[data-ws-edition=atelier]:not([data-ws-ch-work])[data-ws-atelier-palette="b"]{--at-paper:#f8f3e9;--at-surface:#f2ebdf;--at-ink:#372e2a;--at-muted:#6c6055;--at-rule:#cfc2b0;--at-accent:#8e403b;--at-soft:#eee5d7}
+:root[data-ws-edition=atelier]:not([data-ws-ch-work])[data-ws-atelier-palette="b"][data-theme=dark]{--at-paper:#1d1c1b;--at-surface:#2c2926;--at-ink:#ece7df;--at-muted:#c0b6a9;--at-rule:#4b4540;--at-accent:#edb0a0;--at-soft:#3b302b}
+@media(prefers-color-scheme:dark){:root[data-ws-edition=atelier]:not([data-ws-ch-work])[data-ws-atelier-palette="b"][data-theme=system]{--at-paper:#1d1c1b;--at-surface:#2c2926;--at-ink:#ece7df;--at-muted:#c0b6a9;--at-rule:#4b4540;--at-accent:#edb0a0;--at-soft:#3b302b}}
+:root[data-ws-edition=atelier]:not([data-ws-ch-work])[data-ws-atelier-palette="c"]{--at-paper:#f2f4ea;--at-surface:#e9eee1;--at-ink:#2c4035;--at-muted:#536959;--at-rule:#c2cbb9;--at-accent:#426b51;--at-soft:#e2e9da}
+:root[data-ws-edition=atelier]:not([data-ws-ch-work])[data-ws-atelier-palette="c"][data-theme=dark]{--at-paper:#1a1e1b;--at-surface:#262d27;--at-ink:#e4ebe2;--at-muted:#b1c1b0;--at-rule:#414c43;--at-accent:#a4d1ad;--at-soft:#29392e}
+@media(prefers-color-scheme:dark){:root[data-ws-edition=atelier]:not([data-ws-ch-work])[data-ws-atelier-palette="c"][data-theme=system]{--at-paper:#1a1e1b;--at-surface:#262d27;--at-ink:#e4ebe2;--at-muted:#b1c1b0;--at-rule:#414c43;--at-accent:#a4d1ad;--at-soft:#29392e}}
 /* RC1-C2: real nodes, scoped shared frame. No auth or route replacement. */
 :root[data-ws-edition=atelier] .header{border-top:2px solid var(--accent);background:var(--paper)}
 :root[data-ws-edition=atelier] .header .bar{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:auto auto;gap:0;align-items:center;min-height:0}
@@ -96,3 +96,69 @@
 /* C5: stable two-line footer action slot even after the server acknowledges snow. */
 :root[data-ws-edition=atelier] #footer>.notes-entry{height:44px;min-height:44px;max-height:44px;display:flex;align-items:center;justify-content:center;line-height:1.25;padding:3px 4px;align-self:center}
 @media(prefers-reduced-motion:reduce){:root[data-ws-edition=atelier] .hero .ws-living-snow{visibility:hidden!important}}
+
+/* A2/B1: apply manual palette on the actual shared surfaces, not the seasonal illustration. */
+:root[data-ws-edition=atelier]:not([data-ws-ch-work]):is([data-ws-atelier-palette=a],[data-ws-atelier-palette=b],[data-ws-atelier-palette=c]),
+:root[data-ws-edition=atelier]:not([data-ws-ch-work]):is([data-ws-atelier-palette=a],[data-ws-atelier-palette=b],[data-ws-atelier-palette=c]) :is(body>.header,body>#main,body>#footer,body>.ws-ch-settings){
+--bg:var(--at-paper);--paper:var(--at-surface);--text:var(--at-ink);--muted:var(--at-muted);--line:var(--at-rule);--accent:var(--at-accent);--soft:var(--at-soft);--serif:var(--at-font-literary);--sans:var(--at-font-ui);--snow-active:var(--at-liked)
+}
+:root[data-ws-edition=atelier]:lang(en) #nav :is(a,.ws-letters-nav){font-family:Georgia,serif}
+:root[data-ws-edition=atelier]:lang(en) #nav :is(a,.ws-letters-nav)::before{font-family:var(--at-font-literary)}
+:root[data-ws-edition=atelier]:lang(en) #nav .ws-compact-label{font-family:Georgia,serif}
+:root[data-ws-edition=atelier] #at-settings-dialog{padding:14px 16px;max-height:calc(100dvh - 24px);overscroll-behavior:contain}
+:root[data-ws-edition=atelier] #at-settings-dialog header{align-items:center;padding-bottom:7px}
+:root[data-ws-edition=atelier] #at-settings-dialog h2{font-size:24px;margin:0}
+:root[data-ws-edition=atelier] #at-settings-dialog fieldset{margin:9px 0;padding:0;min-width:0}
+:root[data-ws-edition=atelier] #at-settings-dialog legend{font-size:12px;margin-bottom:4px;color:var(--text)}
+:root[data-ws-edition=atelier] #at-settings-dialog .at-options{gap:5px}
+:root[data-ws-edition=atelier] #at-settings-dialog .at-options button{min-height:44px;padding:4px;line-height:1.25}
+:root[data-ws-edition=atelier] #at-settings-dialog .at-options button small:empty{display:none}
+:root[data-ws-edition=atelier] #at-settings-dialog .ws-palette-options{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+:root[data-ws-edition=atelier] #at-settings-dialog .ws-palette-options button{position:relative;display:flex;flex-direction:column;justify-content:center;gap:4px;text-align:center;min-width:0;min-height:56px;padding:5px 2px;border-color:var(--line);font-size:11px;line-height:1.2;overflow-wrap:anywhere}
+:root[data-ws-edition=atelier] #at-settings-dialog .ws-palette-options button[aria-pressed=true]{border-color:var(--accent)}
+:root[data-ws-edition=atelier] #at-settings-dialog .ws-palette-options button[aria-pressed=true]::after{position:absolute;right:3px;top:2px;font-size:10px}
+:root[data-ws-edition=atelier] #at-settings-dialog .ws-palette-chips{gap:2px}
+:root[data-ws-edition=atelier] #at-settings-dialog .ws-palette-chips i{width:11px;height:13px}
+:root[data-ws-edition=atelier] #at-settings-dialog .ws-palette-note{line-height:1.35;margin:4px 0 0}
+:root[data-ws-edition=atelier] #at-settings-dialog .at-snow{align-items:center;min-height:44px;padding-top:4px;font-size:13px;gap:10px;cursor:pointer}
+:root[data-ws-edition=atelier] #at-settings-dialog .at-snow input{appearance:none;position:relative;width:42px;height:24px;border:1px solid var(--muted);border-radius:20px;background:var(--soft);margin:0;flex:none;cursor:pointer}
+:root[data-ws-edition=atelier] #at-settings-dialog .at-snow input::before{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:var(--muted)}
+:root[data-ws-edition=atelier] #at-settings-dialog .at-snow input:checked{background:var(--accent);border-color:var(--accent)}
+:root[data-ws-edition=atelier] #at-settings-dialog .at-snow input:checked::before{left:21px;background:var(--paper)}
+:root[data-ws-edition=atelier] :is(.at-settings,.ws-entry-detail,.ws-comments,.pv-dialog,.notes-dialog) :is(button,input,textarea,summary):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+:root[data-ws-edition=atelier] :is(.at-settings,.ws-entry-detail,.ws-comments) button:focus:not(:focus-visible){outline:none}
+@media(min-width:801px){:root[data-ws-edition=atelier] #at-settings-dialog.at-anchored{max-height:calc(100dvh - 100px)}}
+/* Compact genuinely short pages. Never clip content or disable scroll. */
+:root[data-ws-edition=atelier] #main>.page:is(:has(>.empty:not([hidden])) , :has(>.about-content)):not([data-aj-state=loading]):not([data-aj-state=error]){padding-top:clamp(12px,3vh,30px)}
+:root[data-ws-edition=atelier] #main>.page:is(:has(>.empty:not([hidden])),:has(>.about-content))>.page-intro{padding-bottom:clamp(10px,2vh,20px);margin-bottom:8px}
+:root[data-ws-edition=atelier] #main>.page:is(:has(>.empty:not([hidden])),:has(>.about-content))>.page-intro h1{font-size:clamp(34px,5.5vw,58px);margin:6px 0}
+:root[data-ws-edition=atelier] #main>.page:has(>.empty:not([hidden]))>.tabs{margin:10px 0}
+:root[data-ws-edition=atelier] #main>.page:has(>.empty:not([hidden]))>.empty{min-height:0;padding:clamp(12px,3vh,28px) 16px;gap:5px}
+:root[data-ws-edition=atelier] #main>.page:has(>.empty:not([hidden]))>.empty h2{font-size:24px;margin:4px 0}
+:root[data-ws-edition=atelier] #main>.page:has(>.empty:not([hidden]))>.empty p{margin:4px 0}
+:root[data-ws-edition=atelier] #main>.page:has(>.about-content) .about-content{padding:12px 0}
+:root[data-ws-edition=atelier] body:has(>#main>.page:is(:has(>.empty:not([hidden])),:has(>.about-content)))>#footer{margin-top:8px;padding-top:0;padding-bottom:10px;row-gap:2px}
+:root[data-ws-edition=atelier] body:has(>#main>.page:is(:has(>.empty:not([hidden])),:has(>.about-content)))>#footer>div:first-child .brand{font-size:23px;min-height:30px}
+:root[data-ws-edition=atelier] body:has(>#main>.page:is(:has(>.empty:not([hidden])),:has(>.about-content)))>#footer>div:first-child p{margin:0}
+:root[data-ws-edition=atelier] .ws-comments .ws-c-form .ws-primary{background:var(--accent);color:var(--paper);border-color:var(--accent);border-radius:var(--at-radius-pill)}
+/* The action row retains its geometry when the management menu opens. */
+:root[data-ws-edition=atelier] .ws-c-manage{position:relative;flex:none}
+:root[data-ws-edition=atelier] .ws-c-manage summary{display:grid;place-items:center;min-width:36px;min-height:36px}
+:root[data-ws-edition=atelier] .ws-c-manage[open]>.ws-c-manage-options{position:absolute;z-index:6;inset-inline-end:0;top:100%;display:grid;gap:0;width:max-content;max-width:min(200px,calc(100vw - 44px));padding:4px;background:var(--paper);border:1px solid var(--line);border-radius:7px;box-shadow:var(--shadow)}
+:root[data-ws-edition=atelier] .ws-c-tombstone>.ws-c-manage[open]>.ws-c-manage-options{inset-inline-start:0;inset-inline-end:auto}
+:root[data-ws-edition=atelier] .ws-c-manage-options button{padding:7px 12px;text-align:start;min-height:36px;white-space:normal}
+@media(max-width:800px){:root[data-ws-edition=atelier] .ws-c-manage :is(summary,.ws-c-manage-options button){min-height:44px}}
+:root[data-ws-edition=atelier] .pv-dialog:has(.pv-profile-form){min-height:0;padding:clamp(14px,3vw,24px)}
+:root[data-ws-edition=atelier] .pv-profile-form{gap:10px}
+:root[data-ws-edition=atelier] .pv-profile-form .pv-profile-identity{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:12px}
+:root[data-ws-edition=atelier] .pv-profile-form .pv-avatar-current{width:60px;height:60px;margin:0}
+:root[data-ws-edition=atelier] .pv-profile-form .pv-avatar-picker summary{cursor:pointer;min-height:44px;padding:10px 0;color:var(--accent)}
+:root[data-ws-edition=atelier] .pv-profile-form .pv-avatars{gap:7px}
+:root[data-ws-edition=atelier] .pv-profile-form .pv-avatar-choice .pv-avatar{width:min(100%,48px)}
+:root[data-ws-edition=atelier] .pv-dialog .pv-exit{display:inline-flex;align-items:center;min-height:44px;border:1px solid var(--line);padding:7px 14px;margin-top:10px;color:var(--text);border-radius:5px}
+:root[data-ws-edition=atelier] .ws-dialog.ws-owner-likes{background:var(--paper);color:var(--text);color-scheme:inherit;width:min(460px,calc(100% - 28px));min-height:0}
+:root[data-ws-edition=atelier] .ws-owner-likes .ws-head{margin-bottom:10px}
+:root[data-ws-edition=atelier] .ws-owner-likes .ws-head button{min-height:44px;min-width:44px}
+:root[data-ws-edition=atelier] .ws-owner-likes .ws-login-content{padding:0}
+:root[data-ws-edition=atelier] .notes-dialog:has(.notes-empty-state){min-height:0}
+:root[data-ws-edition=atelier] .notes-empty-state{margin:12px 0;color:var(--muted)}
