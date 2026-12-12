@@ -1,0 +1,36 @@
+name: V0.10.4 targeted repair A1
+on:
+  push:
+    branches: [qa/v0.10.4-repair]
+permissions:
+  contents: read
+jobs:
+  targeted:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: dc1594e09c96068a7e96a351d02ff59e63b2704e
+          path: baseline
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: c3312abb7f8046ce25a7e4afd3e10c5134a9971d
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python .qa/v0104-targeted.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v0104-a1-targeted-evidence
+          path: qa-output/v0104-a1-report.json
+          retention-days: 14
