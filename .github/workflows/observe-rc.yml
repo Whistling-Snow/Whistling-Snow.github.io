@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: observe-06-candidate
+  cancel-in-progress: true
 jobs:
   privacy:
     runs-on: ubuntu-24.04
@@ -19,17 +22,33 @@ jobs:
       - name: Release 07 candidate boundary
         run: |
           git show 3afbb8f354dae537382b090aa95ce5ae452009fe:release/gate.cjs > "$RUNNER_TEMP/snow-release-gate.cjs"
-          node -e 'const fs=require("node:fs");fs.writeFileSync(process.env.RUNNER_TEMP+"/snow-plan.json",JSON.stringify({base:"d74d7d6a6e46ff6f62103d55f6226b05a3e1bc90",candidate:process.env.GITHUB_SHA,productFiles:["tools/snow-foundation/observe.js","tools/snow-foundation/OBSERVE.md"],candidateOnlyFiles:["tests/observe-policy.cjs","tests/observe-sdk.cjs",".github/workflows/observe-rc.yml"]}))'
+          node -e 'const fs=require("node:fs");fs.writeFileSync(process.env.RUNNER_TEMP+"/snow-plan.json",JSON.stringify({base:"d74d7d6a6e46ff6f62103d55f6226b05a3e1bc90",candidate:process.env.GITHUB_SHA,productFiles:["tools/snow-foundation/observe.js","tools/snow-foundation/OBSERVE.md"],candidateOnlyFiles:["tests/observe-policy.cjs","tests/observe-sdk.cjs",".github/workflows/observe-rc.yml","observe-build/chronos-config.json","observe-build/build.cjs","observe-build/README.md"]}))'
           node "$RUNNER_TEMP/snow-release-gate.cjs" "$RUNNER_TEMP/snow-plan.json"
       - name: Synthetic privacy and transport tests
         run: node tests/observe-policy.cjs
-      - name: Install isolated browser dependencies
+      - name: Reconstruct exact archived dependency lock and install
         run: |
-          npm install --no-save --package-lock=false --ignore-scripts playwright@1.51.1 @sentry/browser@11.27.0 esbuild@0.25.12
+          mkdir "$RUNNER_TEMP/observe"
+          cd "$RUNNER_TEMP/observe"
+          printf '%s\n' '{"private":true,"dependencies":{"@sentry/browser":"11.27.0","esbuild":"0.25.12","playwright":"1.51.1"}}' > package.json
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          echo '0d54de3d94cc77dd01c741fe9bf00d885f60a61c1c3ebd94647f86d3d552bd95  package-lock.json' | sha256sum -c -
+          cp package.json package-lock.json "$GITHUB_WORKSPACE/"
+          cd "$GITHUB_WORKSPACE"
+          npm ci --ignore-scripts --no-audit --no-fund
           npx playwright install --with-deps chromium webkit
       - name: Actual pinned SDK and candidate browser payload audit
-        run: node tests/observe-sdk.cjs --emit-disabled
-      - name: Inherited Chronos Theme acceptance (generated disabled integration)
+        run: node tests/observe-sdk.cjs
+      - name: Build disabled distribution and freeze licenses
+        run: node observe-build/build.cjs "$RUNNER_TEMP/observe-dist"
+      - name: Inherited Chronos Theme acceptance (exact built candidate)
         run: |
+          cp "$RUNNER_TEMP/observe-dist/course-planner.html" tools/course-planner.html
           git show 1c560a2397f934ac16ae828f963681f2f7ce2a14:tests/chronos-theme.cjs > tests/chronos-theme-inherited.cjs
           node tests/chronos-theme-inherited.cjs
+      - name: Preserve exact disabled candidate distribution
+        uses: actions/upload-artifact@v4
+        with:
+          name: chronos-observe-disabled-rc1
+          path: ${{ runner.temp }}/observe-dist/
+          if-no-files-found: error
