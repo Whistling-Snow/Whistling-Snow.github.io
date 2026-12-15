@@ -44,7 +44,7 @@ function mount(host,ctx,run){
  form.addEventListener('submit',e=>{e.preventDefault();query=q.value.trim();if(query)void search(1)});
 }
 /* Owner management reuses existing RLS and optimistic timestamps. */
-function manage(host,ctx,run){
+function manage(host,ctx,run,initialFilmId=null){
  const el=ctx.el,tr=ctx.tr,active=()=>host.isConnected&&ctx.dialog.open&&ctx.owner&&run===ctx.studioRun;
  let epoch=0,offset=0,query='',selected=null,busy=false;
  const search=el('form',null,'ws-form'),input=ctx.field(search,tr('搜索已收藏影片','Search saved films'),'input',{maxlength:120}),submit=el('button',tr('搜索','Search'),'ws-btn');submit.type='submit';search.append(submit);
@@ -73,7 +73,7 @@ function manage(host,ctx,run){
   }
   for(const entry of logs){const row=el('details',null,'ws-panel'),summary=el('summary',[entry.viewed_on||tr('未注明日期','Undated'),entry.rating==null?'':entry.rating+'/10',label(entry.visibility)].filter(Boolean).join(' · '));row.append(summary,el('p',entry.note||'','ws-meta'),logForm(entry));diary.append(row)}if(logs.length===100)diary.append(el('p',tr('当前显示最近100条记录。','Showing the latest 100 records.'),'ws-meta'));diary.append(logForm());editor.append(diary)
  }
- search.onsubmit=e=>{e.preventDefault();if(busy)return;query=input.value.trim();offset=0;void load()};void load()
+ search.onsubmit=e=>{e.preventDefault();if(busy)return;query=input.value.trim();offset=0;void load()};void (async()=>{await load();if(active()&&Number.isInteger(initialFilmId)&&initialFilmId>0&&!selected)await open(initialFilmId)})()
 }
 m.collectionStudio=Object.freeze({mount,manage});
 })();
