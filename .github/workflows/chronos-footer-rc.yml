@@ -38,3 +38,10 @@ jobs:
           p.write_text(s)
           PY
           node tests/chronos-theme-inherited.cjs
+      - name: Preserve real browser visual review captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chronos-footer-review
+          path: footer-review/
+          if-no-files-found: warn
