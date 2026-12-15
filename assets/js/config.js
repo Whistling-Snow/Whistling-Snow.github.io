@@ -1,7 +1,2 @@
-/* Existing public client configuration; never place service-role credentials here. */
-(()=>{'use strict';
- const modules=Object.create(null);
- Object.defineProperty(window,'WhistlingSnowModules',{value:modules,configurable:false,writable:false});
- const productionConfig={version:'0.10.5',commentsEnabled:true,privateLettersEnabled:true,analyticsStartDate:'2026-12-08',url:'https://fiqovmuvvshygsvgjfjq.supabase.co',publishableKey:'sb_publishable_W2VHsuZ0JkrtfgGppu7EwQ_0jJF6VGH'};
- modules.config=Object.freeze(location.origin==='https://whistling-snow.github.io'?productionConfig:{...productionConfig,commentsEnabled:false,privateLettersEnabled:false,url:'https://example.invalid',publishableKey:'NOT_CONFIGURED'});
-})();
+/* COLLECTION TEST BRANCH ONLY. No production fallback. */
+(()=>{'use strict';const modules=Object.create(null);Object.defineProperty(window,'WhistlingSnowModules',{value:modules,configurable:false,writable:false});const testOrigins=['http://localhost:4173','http://127.0.0.1:4173','https://whistling-snow-collection-test.pages.dev'];const allowed=testOrigins.includes(location.origin);modules.config=Object.freeze({version:'0.10.5-collection-test',commentsEnabled:false,privateLettersEnabled:false,analyticsStartDate:'2026-12-08',url:allowed?'https://skepaifceruujntcagoa.supabase.co':'https://example.invalid',publishableKey:allowed?'sb_publishable_Jks0e2W5YDA9eGlS6zbybQ_Jtcf9qFr':'NOT_CONFIGURED',collectionTest:true});})();
