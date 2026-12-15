@@ -1,0 +1,104 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const {execFileSync} = require('node:child_process');
+const {chromium,webkit} = require('playwright');
+const baseline = execFileSync('git',['show','1f90d5826565b65a7967151a2aa151e529798a88:tools/course-planner.html'],{encoding:'utf8',maxBuffer:2*1024*1024});
+const candidate=fs.readFileSync('tools/course-planner.html','utf8');
+const scripts=s=>Array.from(s.matchAll(/<script>([\s\S]*?)<\/script>/g),m=>m[1]);
+assert.equal(scripts(baseline).length,3);assert.deepEqual(scripts(candidate),scripts(baseline));
+assert.ok(candidate.includes(fs.readFileSync('tools/snow-foundation/install.js','utf8')));
+assert.ok(candidate.includes(fs.readFileSync('tools/snow-foundation/install.css','utf8')));
+const manifest=JSON.parse(fs.readFileSync('tools/chronos.webmanifest','utf8'));
+assert.equal(manifest.start_url,'./course-planner.html');assert.equal(manifest.scope,manifest.start_url);assert.equal(manifest.display,'standalone');
+for(const icon of manifest.icons){const png=fs.readFileSync('tools/'+icon.src);const n=Number(icon.sizes.split('x')[0]);assert.equal(png.readUInt32BE(16),n);assert.equal(png.readUInt32BE(20),n);}
+console.log('PASS original business scripts and manifest/icon headers');
+const allowed=new Map([['/baseline.html',['text/html; charset=utf-8',baseline]],['/tools/course-planner.html',['text/html; charset=utf-8',candidate]],['/tools/chronos-sw.js',['application/javascript',fs.readFileSync('tools/chronos-sw.js')]],['/tools/chronos.webmanifest',['application/manifest+json',JSON.stringify(manifest)]],...manifest.icons.map(i=>['/tools/'+i.src.slice(2),['image/png',fs.readFileSync('tools/'+i.src)]])]);
+let disconnected=false, dropped=0;
+const server=http.createServer((req,res)=>{if(disconnected){dropped++;req.socket.destroy();return;}const item=allowed.get(req.url);if(!item){res.writeHead(404);return res.end('not found');}res.writeHead(200,{'Content-Type':item[0],'Cache-Control':'no-store'});res.end(item[1]);});
+const key='whistlingSnowCoursePlanner:v3';
+async function run(engine,name){
+  const browser=await engine.launch({headless:true});
+  try{
+    const ctx=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true,serviceWorkers:'allow'});
+    const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    const origin='http://127.0.0.1:'+server.address().port;
+    await page.goto(origin+'/baseline.html');await page.locator('#grid .cell').first().waitFor();
+    const original=await page.evaluate(()=>{
+      const d=snapshot();
+      const c={id:'fixture-course',name:'合成验收课程',code:'TEST',credits:2,type:'必修',weeks:'',exclusiveGroup:'',note:'',prerequisites:[],options:[{id:'fixture-option',no:'1',teacher:'测试教师',note:'',exclusiveGroup:'',cap:'',slots:[[1,1]],weekRule:{kind:'all'}}]};
+      // Use the application's own rule parser to avoid inventing the schema.
+      c.options[0].weekRule=simpleWeek('全学期');
+      d.courses.push(c);const t=d.terms[d.activeTerm];t.courseIds.push(c.id);t.plans[t.activePlan][c.id]=c.options[0].id;commit(d);return localStorage.getItem('whistlingSnowCoursePlanner:v3');
+    });
+    assert.ok(original.includes('合成验收课程'));
+    const url=origin+'/tools/course-planner.html';
+    await page.goto(url);await page.locator('#courseList').getByText('合成验收课程',{exact:true}).first().waitFor();
+    assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),original);
+    assert.equal(await page.locator('#grid .event').count()>0,true);
+    await page.locator('#cpInstallGuide summary').click();assert.equal(await page.locator('#cpInstallGuide').getAttribute('open'),'');
+    for(const icon of manifest.icons){const dim=await page.evaluate(async src=>{const im=new Image();im.src=src;await im.decode();return [im.naturalWidth,im.naturalHeight];},icon.src);const n=Number(icon.sizes.split('x')[0]);assert.deepEqual(dim,[n,n]);}
+    await page.waitForFunction(()=>navigator.serviceWorker.getRegistration().then(r=>!!r?.active),null,{timeout:30000});
+    await page.reload();await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:30000});
+    const cache=await page.evaluate(async()=>{const c=await caches.open('whistling-snow-chronos-shell-rc1');return (await c.keys()).map(r=>r.url);});assert.deepEqual(cache,[url]);
+    if(name==='chromium'){
+      const cdp=await ctx.newCDPSession(page);const m=await cdp.send('Page.getAppManifest');assert.equal(m.errors.length,0);
+    }
+    const beforeDrop=dropped;
+    if(name==='webkit'){disconnected=true;await page.goto(url,{waitUntil:'domcontentloaded'});assert.ok(dropped>beforeDrop,'origin must actually be unreachable');}else{await ctx.setOffline(true);await page.reload();}await page.locator('#courseList').getByText('合成验收课程',{exact:true}).first().waitFor();
+    assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),original);
+    await page.locator('#showWeekend').check();const changed=await page.evaluate(k=>localStorage.getItem(k),key);assert.notEqual(changed,original);
+    if(name==='webkit')await page.goto(url,{waitUntil:'domcontentloaded'});else await page.reload();assert.equal(await page.locator('#showWeekend').isChecked(),true);assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),changed);
+    disconnected=false;await ctx.setOffline(false);await page.reload();assert.equal(await page.locator('#showWeekend').isChecked(),true);
+    assert.deepEqual(errors,[]);console.log('PASS '+name+' baseline migration, selected course, icon decode, worker, offline read/write/reload, online recovery; mobile viewport (not physical device install)');
+    await ctx.close();
+  }finally{disconnected=false;await browser.close();}
+}
+
+async function installGuide(engine,name){
+  const browser=await engine.launch({headless:true});
+  const origin='http://127.0.0.1:'+server.address().port;
+  const ua='Mozilla/5.0 (iPhone; CPU iPhone OS 18_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/134.0.0.0 Mobile/15E148 Safari/604.1';
+  try{
+    const ctx=await browser.newContext({viewport:{width:390,height:844},userAgent:ua,isMobile:true,hasTouch:true});
+    const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    await page.goto(origin+'/tools/course-planner.html');
+    const banner=page.locator('.sf-install-banner'),dialog=page.locator('.sf-install-dialog');
+    await banner.waitFor({state:'visible'});
+    assert.equal(await dialog.isVisible(),false);
+    await banner.getByRole('button',{name:'安装',exact:true}).click();
+    assert.equal(await dialog.isVisible(),true);
+    assert.match(await dialog.innerText(),/无需更换默认浏览器/);
+    assert.match(await dialog.innerText(),/导出完整备份/);
+    assert.equal(await dialog.locator('input').inputValue(),'https://whistling-snow.github.io/tools/course-planner.html');
+    await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw Error('denied')}}}));
+    await dialog.getByRole('button',{name:'复制网址'}).click();
+    await dialog.getByRole('status').getByText(/复制已选中的网址/).waitFor();
+    await dialog.getByRole('button',{name:'关闭安装指南'}).click();
+    assert.equal(await dialog.isVisible(),false);
+    await banner.getByRole('button',{name:'关闭安装提示'}).click();
+    assert.equal(await banner.isVisible(),false);
+    await page.reload();assert.equal(await banner.isVisible(),false);
+    await page.locator('.cp-manage-menu summary').click();
+    await page.locator('#cpInstallMenu').click();assert.equal(await dialog.isVisible(),true);
+    await dialog.getByRole('button',{name:'关闭安装指南'}).click();
+    await page.evaluate(()=>{const e=new Event('beforeinstallprompt',{cancelable:true});e.prompt=async()=>{window.__prompted=true};e.userChoice=Promise.resolve({outcome:'dismissed'});window.dispatchEvent(e);});
+    await page.locator('#cpInstallGuide summary').click();await page.locator('#cpInstallFooter').click();
+    await dialog.getByRole('button',{name:'安装时序',exact:true}).click();
+    assert.equal(await page.evaluate(()=>window.__prompted),true);
+    await dialog.getByRole('status').getByText(/已取消/).waitFor();
+    await page.evaluate(()=>window.dispatchEvent(new Event('appinstalled')));
+    assert.equal(await dialog.isVisible(),false);assert.equal(await page.locator('#cpInstallMenu').isHidden(),true);
+    assert.equal(await page.locator('#cpInstallFooter').isHidden(),true);
+    assert.deepEqual(errors,[]);
+    assert.deepEqual(await page.evaluate(()=>[SnowInstall.platform({userAgent:'Mozilla Safari',platform:'MacIntel',maxTouchPoints:5}).ios,SnowInstall.platform({userAgent:'iPhone MicroMessenger Safari'}).embedded,SnowInstall.platform({userAgent:'Android Mobile'}).android]),[true,true,true]);
+    await ctx.close();
+    const stand=await browser.newContext({viewport:{width:390,height:844},userAgent:ua});
+    await stand.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true}));
+    const p=await stand.newPage();await p.goto(origin+'/tools/course-planner.html');
+    assert.equal(await p.locator('.sf-install-banner').isHidden(),true);assert.equal(await p.locator('#cpInstallFooter').isHidden(),true);
+    await stand.close();console.log('PASS '+name+' reusable install UI, iOS third-party guide, copy fallback, dismissal persistence, menu entry, simulated native prompt, installed/standalone suppression');
+  }finally{await browser.close();}
+}
+
+(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));try{await run(chromium,'chromium');await run(webkit,'webkit');await installGuide(chromium,'chromium');await installGuide(webkit,'webkit');}finally{server.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -10,3 +10,4 @@
 .sf-install-dialog button:focus-visible,.sf-install-banner button:focus-visible{outline:2px solid var(--sf-accent);outline-offset:2px}
 @media(max-width:360px){.sf-install-banner{gap:6px;padding:8px}.sf-install-icon{width:34px;height:34px}.sf-install-copy strong{font-size:13px}.sf-install-copy span{font-size:11px}}
 @media print{.sf-install-banner,.sf-install-dialog,.sf-install-entry{display:none!important}}
+.cp-manage-clean:has(>.sf-install-entry[hidden]){display:none}
