@@ -832,19 +832,66 @@ html[data-ws-frame] #detail{order:3;min-height:1.6em;margin:0;color:var(--ws-fra
 html[data-ws-frame] #cab,html[data-ws-frame] #lab{order:4}
 html[data-ws-frame] #lights{display:none}
 @media(max-width:600px){html[data-ws-frame] .mast{padding-bottom:4px}}
+
+html[data-ws-frame] {--text:var(--ws-frame-text);--muted:var(--ws-frame-muted);--line:var(--ws-frame-line);--accent:var(--ws-frame-accent);--paper:var(--ws-frame-paper);--soft:var(--ws-frame-soft)}
+html[data-ws-frame] .mast{z-index:12}
+html[data-ws-frame] .mast #theme{display:none}
+html[data-ws-frame] .mast .dec-settings{margin-left:auto}
+html[data-ws-frame] .mast .dec-settings-body{letter-spacing:normal}
+html[data-ws-frame] .mast .dec-settings-body button{display:flex}
+html[data-ws-frame] .dec-settings{position:relative;margin-left:auto}
+html[data-ws-frame] .dec-settings summary{display:grid;place-items:center;width:44px;height:44px;cursor:pointer;list-style:none;color:var(--muted);border-radius:6px}
+html[data-ws-frame] .dec-settings summary::-webkit-details-marker{display:none}
+html[data-ws-frame] .dec-settings summary:focus-visible,html[data-ws-frame] .dec-settings select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+html[data-ws-frame] .dec-settings-body{position:absolute;right:0;top:calc(100% + 4px);width:min(236px,calc(100vw - 32px));padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--text);box-shadow:0 8px 28px #10282030;display:grid;gap:3px;box-sizing:border-box}
+html[data-ws-frame] .dec-settings-body label,html[data-ws-frame] .dec-settings-body button{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;font-size:13px;text-align:left;color:var(--text);width:100%;box-sizing:border-box}
+html[data-ws-frame] .dec-settings-body button{border:0;border-top:1px solid var(--line);border-radius:0;padding:6px 0;background:transparent}
+html[data-ws-frame] .dec-settings-body select{max-width:62%;font:inherit;color:var(--text);background:var(--paper);border:1px solid var(--line);border-radius:5px;padding:6px}
+html[data-ws-frame] .dec-settings-body button span{color:var(--muted)}
+html[data-ws-frame] .dec-look{font-size:13px;padding:7px 0 10px;color:var(--text)}
+.dec-look-options{display:flex;gap:4px;margin-top:6px}
+html[data-ws-frame] .dec-settings-body .dec-look-options button{border:1px solid var(--line);border-radius:6px;justify-content:center;flex:1;min-width:0;padding:5px 4px;line-height:1.25;min-height:42px;text-align:center;font-size:12px}
+html[data-ws-frame] .dec-settings-body .dec-look-options button[aria-pressed=true]{background:var(--soft);border-color:var(--accent);color:var(--text)}
+html[data-ws-frame] #stage .dec-snow{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+html[data-ws-frame] #stage .dec-snow i{position:absolute;top:-5%;left:var(--x);width:var(--size);height:var(--size);border-radius:50%;background:#fffdf3;opacity:.7;animation:ws-frame-fall var(--dur) var(--delay) linear infinite}
+html[data-ws-frame] #stage .dec-snow i:nth-child(5n){filter:blur(.7px)}
+html[data-ws-frame][data-ws-ch-snow=off] #stage .dec-snow{display:none}
+@keyframes ws-frame-fall{to{transform:translate(var(--drift),calc(var(--ws-frame-height,70vh)*1.1))}}
+@media(prefers-reduced-motion:reduce){html[data-ws-frame] #stage .dec-snow i{animation:none}}
 `;document.head.append(frameLayoutCss);
-let shellReady=false;
+let shellReady=false,frameSettings=null,frameBack=null;
+function syncFrameSettings(){
+ const p=parent.document,look=p.documentElement.dataset.theme||'system',prefs=parent.WSChristmasPreferences.resolve();
+ document.documentElement.dataset.theme=look==='system'?(parent.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'):look;
+ document.documentElement.dataset.wsChSnow=prefs.snow?'on':'off';labSound=prefs.sound;updateFrameSound();if(!labSound)window.WSChristmasSound.silence();
+ if(frameSettings){for(const b of frameSettings.querySelectorAll('[data-look]'))b.setAttribute('aria-pressed',String(b.dataset.look===look));for(const [name,on] of [['snowfall',prefs.snow],['sound',prefs.sound]]){const b=frameSettings.querySelector('[data-action='+name+']');if(b){b.setAttribute('aria-pressed',String(on));if(b.querySelector('span'))b.querySelector('span').textContent=v12Label(on?'开':'关',on?'On':'Off')}}const hint=frameSettings.querySelector('.dec-silent-hint');if(hint)hint.hidden=!prefs.sound}
+}
+function bindReturn(){if(!frameBack)return;sign.onclick=frameBack;sign.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();frameBack()}}}
+function mountFrameSettings(open=false){
+ const p=parent.document,source=p.querySelector('.dec-settings');if(!source)return;
+ frameSettings?.remove();frameSettings=document.importNode(source,true);frameSettings.open=open;document.querySelector('.mast').append(frameSettings);
+ frameSettings.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||!allowed||busy||operationPending)return;const look=b.dataset.look,action=b.dataset.action;
+ if(look){p.querySelector('.dec-settings [data-look='+look+']')?.click()}
+ else if(action==='language'){p.querySelector('.dec-settings [data-action=language]')?.click();language=p.documentElement.lang==='en'?'en':'zh';document.documentElement.lang=p.documentElement.lang;render();bindReturn();refreshShellLabels();mountFrameSettings(true);frameSettings.querySelector('[data-action=language]')?.focus({preventScroll:true})}
+ else if(action==='snowfall'){p.querySelector('.dec-settings [data-action=snowfall]')?.click()}
+ else if(action==='sound'){audioBtn.onclick()}
+ syncFrameSettings();matchFrameShell()});
+}
+function refreshShellLabels(){const source=parent.document.querySelector('.dec-sound-inline');if(source)audioBtn.replaceChildren(...Array.from(source.childNodes,n=>document.importNode(n,true)));$('#cabToggle').textContent=v12Label('◇ 冬日陈列柜','◇ Winter cabinet');$('#subtitle').textContent=v12Label('另一处冬天，留一些心意。','A little warmth in another winter.');updateFrameSound()}
+
 function updateFrameSound(){audioBtn.setAttribute('aria-pressed',String(labSound));const span=audioBtn.querySelector('span');if(span)span.textContent=v12Label(labSound?'开':'关',labSound?'On':'Off')}
 function unifyFrameShell(){
  if(shellReady)return;shellReady=true;
  const p=parent.document,hero=document.querySelector('.hero'),mast=document.querySelector('.mast'),source=p.querySelector('.dec-sound-inline'),theme=$('#theme');
  if(source){audioBtn.className='dec-sound-inline';audioBtn.replaceChildren(...Array.from(source.childNodes,n=>document.importNode(n,true)));hero.append(audioBtn);
   try{labSound=parent.WSChristmasPreferences.resolve().sound}catch{}updateFrameSound();
-  audioBtn.onclick=()=>{labSound=!labSound;try{parent.WSChristmasPreferences.set({sound:labSound})}catch{}updateFrameSound();if(labSound)window.WSChristmasSound.prime();else window.WSChristmasSound.silence()}
+  audioBtn.onclick=()=>{try{const pref=parent.WSChristmasPreferences;pref.set({sound:!pref.resolve().sound});parent.dispatchEvent(new parent.StorageEvent('storage',{key:pref.KEY}));syncFrameSettings();if(labSound)window.WSChristmasSound.prime();else window.WSChristmasSound.silence()}catch{}}
  }
  const label=mast.firstElementChild;label.textContent='WHISTLING SNOW / 001';mast.lastElementChild.remove();
- const icon=p.querySelector('.dec-settings summary svg');theme.replaceChildren();if(icon)theme.append(document.importNode(icon,true));else theme.textContent='◐';theme.setAttribute('aria-label',v12Label('切换明暗','Switch appearance'));theme.title=v12Label('切换明暗','Switch appearance');mast.append(theme);
- $('#cabToggle').textContent=v12Label('◇ 冬日陈列柜','◇ Winter cabinet');$('#subtitle').textContent=v12Label('另一处冬天，留一些心意。','A little warmth in another winter.');
+ theme.hidden=true;mast.append(theme);const snow=p.querySelector('.dec-stage .dec-snow');if(snow)stage.append(document.importNode(snow,true));mountFrameSettings();syncFrameSettings();refreshShellLabels();
+ document.addEventListener('click',e=>{if(frameSettings?.open&&e.target.isConnected&&!frameSettings.contains(e.target))frameSettings.open=false});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&frameSettings?.open){e.stopImmediatePropagation();e.preventDefault();frameSettings.open=false;frameSettings.querySelector('summary')?.focus()}},true);
+ window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{syncFrameSettings();matchFrameShell()});
 }
 function matchFrameShell(){
  const p=parent.document,pr=parent.getComputedStyle(p.body),root=document.documentElement;
@@ -853,7 +900,7 @@ function matchFrameShell(){
  const h=head.getBoundingClientRect(),cap=caption.getBoundingClientRect(),act=actions.getBoundingClientRect(),sr=st.getBoundingClientRect(),titleStyle=parent.getComputedStyle(title),subStyle=parent.getComputedStyle(sub);
  const theme=root.dataset.theme==='dark'?'dark':'light',parentDark=p.documentElement.dataset.theme==='dark'||p.documentElement.dataset.theme==='system'&&parent.matchMedia('(prefers-color-scheme:dark)').matches;
  const same=parentDark===(theme==='dark');
- const values={bg:same?pr.backgroundColor:(theme==='dark'?'#12251e':'#f7f1e4'),text:same?mainStyle.getPropertyValue('--text'):(theme==='dark'?'#e9e4d3':'#204c37'),muted:same?mainStyle.getPropertyValue('--muted'):(theme==='dark'?'#b3c1b7':'#616e5d'),accent:same?mainStyle.getPropertyValue('--accent'):(theme==='dark'?'#d6a49b':'#8e403b'),line:same?mainStyle.getPropertyValue('--line'):(theme==='dark'?'#374b43':'#dcd5c5'),font:pr.fontFamily,shadow:parent.getComputedStyle(st).boxShadow,'head-top':Math.max(0,h.top+parent.scrollY)+'px','head-height':h.height+'px'};
+ const values={bg:same?pr.backgroundColor:(theme==='dark'?'#12251e':'#f7f1e4'),text:same?mainStyle.getPropertyValue('--text'):(theme==='dark'?'#e9e4d3':'#204c37'),muted:same?mainStyle.getPropertyValue('--muted'):(theme==='dark'?'#b3c1b7':'#616e5d'),accent:same?mainStyle.getPropertyValue('--accent'):(theme==='dark'?'#d6a49b':'#8e403b'),line:same?mainStyle.getPropertyValue('--line'):(theme==='dark'?'#374b43':'#dcd5c5'),paper:same?mainStyle.getPropertyValue('--paper'):(theme==='dark'?'#1b3026':'#fcf8ef'),soft:same?mainStyle.getPropertyValue('--soft'):(theme==='dark'?'#2a4038':'#e9e4d5'),font:pr.fontFamily,shadow:parent.getComputedStyle(st).boxShadow,'head-top':Math.max(0,h.top+parent.scrollY)+'px','head-height':h.height+'px'};
  for(const [name,value] of Object.entries(values))root.style.setProperty('--ws-frame-'+name,value.trim());
  for(const [name,value] of Object.entries({gap:Math.max(0,cap.top-sr.bottom)+'px',font:[titleStyle.fontStyle,titleStyle.fontWeight,titleStyle.fontSize+'/'+titleStyle.lineHeight,titleStyle.fontFamily].join(' '),letter:titleStyle.letterSpacing,color:same?titleStyle.color:values.text,subfont:[subStyle.fontWeight,subStyle.fontSize+'/'+subStyle.lineHeight,subStyle.fontFamily].join(' ')}))root.style.setProperty('--ws-caption-'+name,value.trim());
  root.style.setProperty('--ws-action-gap',Math.max(0,act.top-cap.bottom)+'px')
@@ -866,11 +913,11 @@ window.WSDecemberFrame=Object.freeze({
   const result=await window.WSDecemberV12Lab.connect(options);
   if(!allowed||result==='visitor')return false;
   try{const lang=parent.document.documentElement.lang;language=lang==='en'?'en':'zh';document.documentElement.lang=lang;const look=parent.document.documentElement.dataset.theme;document.documentElement.dataset.theme=look==='system'?(parent.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'):look||'dark'}catch{return false}
-  scene=remember='keeper';render();sign.onclick=back;sign.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();back()}};
-  $('#labToggle').hidden=true;unifyFrameShell();const themeToggle=$('#theme'),oldTheme=themeToggle.onclick;themeToggle.onclick=()=>{oldTheme();const look=document.documentElement.dataset.theme;try{localStorage.setItem('ws-theme',look);parent.document.documentElement.dataset.theme=look}catch{}matchFrameShell()};
+  scene=remember='keeper';render();frameBack=back;bindReturn();
+  $('#labToggle').hidden=true;unifyFrameShell();
   return true;
  },
- layout(g){if(parent===window||!g||![g.width,g.height,g.top,g.mainWidth].every(Number.isFinite)||g.width<=0||g.height<=0)return;document.documentElement.dataset.wsFrame='';for(const [key,value] of [['width',g.width],['height',g.height],['top',g.top],['main',g.mainWidth]])document.documentElement.style.setProperty('--ws-frame-'+key,value+'px');matchFrameShell()},
+ layout(g){if(parent===window||!g||![g.width,g.height,g.top,g.mainWidth].every(Number.isFinite)||g.width<=0||g.height<=0)return;document.documentElement.dataset.wsFrame='';for(const [key,value] of [['width',g.width],['height',g.height],['top',g.top],['main',g.mainWidth]])document.documentElement.style.setProperty('--ws-frame-'+key,value+'px');syncFrameSettings();matchFrameShell()},
  async resume(){if(parent===window)return false;const until=Date.now()+12000;while(operationPending&&Date.now()<until)await new Promise(r=>setTimeout(r,50));if(operationPending||!api||!allowed)return false;await recheckLive();return allowed&&scene==='keeper'&&!!api&&api.getState().role!=='visitor'},
  exit(){window.WSDecemberV12Lab.disconnect()}
 });

@@ -33,7 +33,7 @@ function identity(raw){
 const same=(a,b)=>!!a&&!!b&&a.role===b.role&&a.key===b.key;
 function status(data,role){if(!obj(data)||data.role!==role||typeof data.serverNow!=='string'||!Number.isFinite(Date.parse(data.serverNow))||typeof data.christmasAt!=='string'||!Number.isFinite(Date.parse(data.christmasAt))||!Number.isInteger(data.year)||data.year<2026||typeof data.newSubmissionOpen!=='boolean')fail('INVALID_RESPONSE');return {serverNow:data.serverNow,christmasAt:data.christmasAt,year:data.year,newSubmissionOpen:data.newSubmissionOpen}}
 const blank=()=>({role:'visitor',scene:'original',tree:[],mine:null,mailbox:[],collection:[],lamp:false,status:null});
-export function createDecemberRPC({rpc,readIdentity,onState=()=>{}}){
+export function createDecemberRPC({rpc,readIdentity,onState=()=>{},entranceOnly=false,onEntrance=()=>{}}){
  if(typeof rpc!=='function'||typeof readIdentity!=='function')fail('CONFIG');
  let epoch=0,verified=null,state=blank(),desired='original',mutationBusy=false;
  const currentIdentity=()=>{try{return identity(readIdentity())}catch{return null}};
@@ -47,9 +47,17 @@ export function createDecemberRPC({rpc,readIdentity,onState=()=>{}}){
   if(!obj(result)||result.error){const c=String(result?.error?.code||'');if(c==='42501'||c==='PGRST301'||c==='PGRST302'||!result?.error){invalidate();fail('FORBIDDEN')}fail('RPC_REJECTED')}
   return result.data;
  }
- async function snapshot(e,a){
+ async function snapshot(e,a,initial=false){
   const token={p_token:a.token},page={p_limit:100,p_offset:0};
   const clock=status(await call('status',token,e,a),a.role);
+  // The public valley needs only verified identity, time and a friend's unlock list.
+  // Never download letters, owner history or private tree data just to draw a sign.
+  if(entranceOnly){
+   const next={...blank(),role:a.role,status:clock,scene:desired};
+   if(initial){check(e,a);onEntrance(copy(next))}
+   if(a.role==='friend')next.mine=mine(await call('mine',{...token,...page},e,a));
+   check(e,a);return next
+  }
   // Verify status first, then fetch independently authorized projections concurrently.
   // Do not publish an authorized view until all projections validate.
   const shared=[call('tree',token,e,a),call('mailbox',{...token,...page},e,a)];
@@ -66,7 +74,7 @@ export function createDecemberRPC({rpc,readIdentity,onState=()=>{}}){
   if(!same(previous,a))desired='original';
   const e=++epoch;verified=null;mutationBusy=false;publish(blank());
   if(!a)return copy(state);
-  try{const next=await snapshot(e,a);verified=a;return publish(next)}catch{if(e===epoch)invalidate();return copy(state)}
+  try{const next=await snapshot(e,a,true);verified=a;return publish(next)}catch{if(e===epoch)invalidate();return copy(state)}
  }
  // A verified, unchanged identity may refresh without tearing down the scene.
  // All failed or stale refreshes still invalidate the private state.
