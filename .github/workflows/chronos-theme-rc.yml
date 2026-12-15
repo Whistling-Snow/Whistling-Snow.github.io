@@ -16,6 +16,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Check candidate boundary with Release 07
+        run: |
+          git show 3afbb8f354dae537382b090aa95ce5ae452009fe:release/gate.cjs > "$RUNNER_TEMP/snow-release-gate.cjs"
+          node -e 'const fs=require("node:fs");fs.writeFileSync(process.env.RUNNER_TEMP+"/snow-plan.json",JSON.stringify({base:"d55409765612bb52fcad7eb148ce9fb69215b87f",candidate:process.env.GITHUB_SHA,productFiles:["tools/course-planner.html","tools/snow-foundation/theme.css","tools/snow-foundation/THEME.md","tools/snow-foundation/README.md"],candidateOnlyFiles:["tests/chronos-theme.cjs",".github/workflows/chronos-theme-rc.yml"]}))'
+          node "$RUNNER_TEMP/snow-release-gate.cjs" "$RUNNER_TEMP/snow-plan.json"
       - name: Install isolated browser test dependencies
         run: |
           npm install --no-save --package-lock=false playwright@1.51.1
