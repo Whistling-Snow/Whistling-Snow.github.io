@@ -129,6 +129,11 @@ async function runConsent(engine,name){
     let blockedPosts=0;
     await blocked.route('**/*',route=>{if(new URL(route.request().url()).origin===origin)return route.continue();blockedPosts++;return route.abort();});
     const b=await blocked.newPage();await b.goto(url);
+    // Chronos deliberately opens its existing read-only recovery dialog when storage is unavailable.
+    const recovery=b.locator('.cp-modal');await recovery.waitFor({state:'visible'});
+    assert.match(await recovery.locator('h2').innerText(),/数据恢复/);
+    await recovery.locator('.cp-close').click();
+    await recovery.waitFor({state:'detached'});
     await b.locator('#chronos-observe-settings summary').click();
     await b.locator('#chronos-observe-opt-in').click();
     assert.equal(await b.locator('#chronos-observe-opt-in').isChecked(),false);
