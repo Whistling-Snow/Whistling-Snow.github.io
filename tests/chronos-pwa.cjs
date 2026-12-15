@@ -12,7 +12,8 @@ assert.equal(manifest.start_url,'./course-planner.html');assert.equal(manifest.s
 for(const icon of manifest.icons){const png=fs.readFileSync('tools/'+icon.src);const n=Number(icon.sizes.split('x')[0]);assert.equal(png.readUInt32BE(16),n);assert.equal(png.readUInt32BE(20),n);}
 console.log('PASS original business scripts and manifest/icon headers');
 const allowed=new Map([['/baseline.html',['text/html; charset=utf-8',baseline]],['/tools/course-planner.html',['text/html; charset=utf-8',candidate]],['/tools/chronos-sw.js',['application/javascript',fs.readFileSync('tools/chronos-sw.js')]],['/tools/chronos.webmanifest',['application/manifest+json',JSON.stringify(manifest)]],...manifest.icons.map(i=>['/tools/'+i.src.slice(2),['image/png',fs.readFileSync('tools/'+i.src)]])]);
-const server=http.createServer((req,res)=>{const item=allowed.get(req.url);if(!item){res.writeHead(404);return res.end('not found');}res.writeHead(200,{'Content-Type':item[0],'Cache-Control':'no-store'});res.end(item[1]);});
+let disconnected=false, dropped=0;
+const server=http.createServer((req,res)=>{if(disconnected){dropped++;req.socket.destroy();return;}const item=allowed.get(req.url);if(!item){res.writeHead(404);return res.end('not found');}res.writeHead(200,{'Content-Type':item[0],'Cache-Control':'no-store'});res.end(item[1]);});
 const key='whistlingSnowCoursePlanner:v3';
 async function run(engine,name){
   const browser=await engine.launch({headless:true});
@@ -41,13 +42,14 @@ async function run(engine,name){
     if(name==='chromium'){
       const cdp=await ctx.newCDPSession(page);const m=await cdp.send('Page.getAppManifest');assert.equal(m.errors.length,0);
     }
-    await ctx.setOffline(true);await page.reload();await page.locator('#courseList').getByText('合成验收课程',{exact:true}).first().waitFor();
+    const beforeDrop=dropped;
+    if(name==='webkit'){disconnected=true;await page.goto(url,{waitUntil:'domcontentloaded'});assert.ok(dropped>beforeDrop,'origin must actually be unreachable');}else{await ctx.setOffline(true);await page.reload();}await page.locator('#courseList').getByText('合成验收课程',{exact:true}).first().waitFor();
     assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),original);
     await page.locator('#showWeekend').check();const changed=await page.evaluate(k=>localStorage.getItem(k),key);assert.notEqual(changed,original);
-    await page.reload();assert.equal(await page.locator('#showWeekend').isChecked(),true);assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),changed);
-    await ctx.setOffline(false);await page.reload();assert.equal(await page.locator('#showWeekend').isChecked(),true);
+    if(name==='webkit')await page.goto(url,{waitUntil:'domcontentloaded'});else await page.reload();assert.equal(await page.locator('#showWeekend').isChecked(),true);assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),changed);
+    disconnected=false;await ctx.setOffline(false);await page.reload();assert.equal(await page.locator('#showWeekend').isChecked(),true);
     assert.deepEqual(errors,[]);console.log('PASS '+name+' baseline migration, selected course, icon decode, worker, offline read/write/reload, online recovery; mobile viewport (not physical device install)');
     await ctx.close();
-  }finally{await browser.close();}
+  }finally{disconnected=false;await browser.close();}
 }
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));try{await run(chromium,'chromium');await run(webkit,'webkit');}finally{server.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
