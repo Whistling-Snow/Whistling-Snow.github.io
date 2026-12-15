@@ -1,0 +1,33 @@
+name: Observe 06 candidate privacy boundary
+on:
+  push:
+    branches: [snow-foundation-observe-rc1]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  privacy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Release 07 candidate boundary
+        run: |
+          git show 3afbb8f354dae537382b090aa95ce5ae452009fe:release/gate.cjs > "$RUNNER_TEMP/snow-release-gate.cjs"
+          node -e 'const fs=require("node:fs");fs.writeFileSync(process.env.RUNNER_TEMP+"/snow-plan.json",JSON.stringify({base:"d74d7d6a6e46ff6f62103d55f6226b05a3e1bc90",candidate:process.env.GITHUB_SHA,productFiles:["tools/snow-foundation/observe.js","tools/snow-foundation/OBSERVE.md"],candidateOnlyFiles:["tests/observe-policy.cjs",".github/workflows/observe-rc.yml"]}))'
+          node "$RUNNER_TEMP/snow-release-gate.cjs" "$RUNNER_TEMP/snow-plan.json"
+      - name: Synthetic privacy and transport tests
+        run: node tests/observe-policy.cjs
+      - name: Install isolated browser dependencies
+        run: |
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install --with-deps chromium webkit
+      - name: Inherited Chronos Theme acceptance (unchanged product)
+        run: |
+          git show 1c560a2397f934ac16ae828f963681f2f7ce2a14:tests/chronos-theme.cjs > tests/chronos-theme-inherited.cjs
+          node tests/chronos-theme-inherited.cjs
