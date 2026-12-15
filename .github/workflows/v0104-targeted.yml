@@ -1,114 +1,124 @@
-name: V0.10.5 RC isolated confirmation and release verification
+name: V0.10.5 integrated visual audit
 on:
   push:
     branches: [qa/v0.10.4-repair]
 permissions:
   contents: read
 jobs:
-  targeted:
+  visual:
     strategy:
       fail-fast: false
       matrix:
         engine: [chromium, webkit]
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: dc1594e09c96068a7e96a351d02ff59e63b2704e
-          path: baseline
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: dca405d396050ecc0ebcb6669c2c866bd0bde07a
+          ref: fe12d33a1b4da20189ddff3d06344c5f3bdb8979
           path: candidate
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install playwright==1.51.0
+      - run: pip install playwright==1.51.0 pillow==11.1.0
       - run: python -m playwright install --with-deps ${{ matrix.engine }}
-      - name: Run original regression with updated confirmation selectors plus focused checks
+      - name: Scan main-site loaded local scripts for native dialogs and emoji
+        run: |
+          node <<'JS'
+          const fs=require('fs'),path=require('path'); const h=fs.readFileSync('candidate/index.html','utf8');const src=[...h.matchAll(/<script[^>]*src="([^"?]+)[^"]*"/g)].map(m=>m[1]).filter(p=>p.startsWith('assets/'));let native=0;const findings=[];for(const p of src){const s=fs.readFileSync(path.join('candidate',p),'utf8');native+=(s.match(/\b(?:window\.)?(?:confirm|alert|prompt)\s*\(/g)||[]).length;const matches=[...s.matchAll(/[\p{Emoji_Presentation}\uFE0F]|↪/gu)];if(matches.length)findings.push({path:p,chars:[...new Set(matches.map(x=>x[0]))],count:matches.length,context:matches.slice(0,12).map(x=>s.slice(Math.max(0,x.index-55),x.index+65))});}console.log('STATIC_SCAN '+JSON.stringify({files:src.length,native,findings}));if(native)process.exit(1);
+          JS
+      - name: Render exact integrated candidate under four actual theme and language combinations
         env:
           ENGINE: ${{ matrix.engine }}
         run: |
           python - <<'PY'
-          import os
           from pathlib import Path
+          import os,base64,io
+          from PIL import Image,ImageDraw
           p=Path('.qa/v0104-targeted.py')
-          s=p.read_text()
-          def replace(a,b,n=1):
-              global s
-              assert s.count(a)==n, a
-              s=s.replace(a,b)
-          replace("p.once('dialog',lambda d:d.dismiss());button.click()", "button.click();p.locator('dialog.ws-confirm[open]').get_by_role('button',name='取消',exact=True).click()")
-          replace("p.once('dialog',lambda d:d.accept());button.click()", "button.click();p.locator('dialog.ws-confirm[open]').get_by_role('button',name='删除草稿',exact=True).click()",2)
-          replace("    p.locator('.ws-side-nav').get_by_text('内容管理',exact=True).click()\n    p.locator('.ws-row')", "    signout=p.locator('.ws-side-bottom').get_by_role('button',name='退出登录',exact=True)\n    check('Studio sign-out line icon',signout.locator('svg path').count()==1 and signout.locator('.ws-nav-icon').inner_text()=='')\n    p.locator('.ws-side-nav').get_by_text('内容管理',exact=True).click()\n    p.locator('.ws-row')")
-          replace("    check('comment management actions retained',detail.locator('.ws-c-manage[open] .ws-c-manage-options button:visible').count()==4)", """    check('comment management actions retained',detail.locator('.ws-c-manage[open] .ws-c-manage-options button:visible').count()==4)
-              before_count=p.evaluate("window.__qaRpcCalls.filter(x=>x==='ws_comments_manage').length")
-              detail.locator('.ws-c-manage[open]').get_by_role('button',name='删除评论',exact=True).click()
-              modal=p.locator('dialog.ws-confirm[open]')
-              check('comment confirmation preserves parent',detail.is_visible() and modal.is_visible())
-              p.keyboard.press('Escape')
-              check('comment cancel avoids write',p.evaluate("window.__qaRpcCalls.filter(x=>x==='ws_comments_manage').length")==before_count and detail.is_visible())""".replace("\n              ","\n    "))
-          replace("    p.locator('.ws-side-bottom').get_by_text('返回网站',exact=True).click()\n\nwith sync_playwright()", """    p.get_by_role('button',name='全部已读',exact=True).click()
-              p.locator('dialog.ws-confirm[open]').get_by_role('button',name='取消',exact=True).click()
-              check('bulk read cancel keeps messages',p.locator('.obs-message-row').filter(has_text='QA_ACTIVE').is_visible())
-              p.locator('.ws-side-bottom').get_by_text('返回网站',exact=True).click()
-
-          def check_confirm(p,role):
-              p.evaluate(""" + "'''"+ """()=>{window.__qaConfirmResult=null;const h=document.createElement('div');h.id='qa-confirm-host';const b=document.createElement('button');b.textContent='QA trigger';h.append(b);document.body.append(h);b.focus();window.__qaConfirmValid=true;window.WhistlingSnowModules.confirmDialog({title:'QA <b> literal',message:'QA body',action:'Delete',tr:(a,b)=>b,host:h,valid:()=>window.__qaConfirmValid}).then(v=>window.__qaConfirmResult=v)}"""+"'''"+ """)
-              modal=p.locator('dialog.ws-confirm[open]')
-              modal.wait_for()
-              check(role+' safe text and cancel focus',modal.locator('h2').inner_text()=='QA <b> literal' and modal.locator('h2 b').count()==0 and p.evaluate("document.activeElement.textContent")=='Cancel')
-              check(role+' mobile dialog fits viewport',modal.evaluate("e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1}"))
-              p.evaluate("""+"'''"+"""()=>window.WhistlingSnowModules.confirmDialog({title:'Duplicate',message:'QA',action:'OK',tr:(a,b)=>b}).then(v=>window.__qaDuplicate=v)"""+"'''"+""")
-              check(role+' duplicate blocked',p.evaluate('window.__qaDuplicate') is False and modal.count()==1)
-              p.keyboard.press('Escape')
-              wait(p,"()=>window.__qaConfirmResult===false")
-              check(role+' Escape restores focus',p.evaluate("document.activeElement.textContent")=='QA trigger')
-              p.evaluate("""+"'''"+"""()=>{window.__qaConfirmResult=null;window.WhistlingSnowModules.confirmDialog({title:'QA',message:'QA',action:'OK',tr:(a,b)=>b,host:document.querySelector('#qa-confirm-host'),valid:()=>window.__qaConfirmValid}).then(v=>window.__qaConfirmResult=v);document.querySelector('#qa-confirm-host').remove()}"""+"'''"+""")
-              wait(p,"()=>window.__qaConfirmResult===false")
-              check(role+' removed host invalidates pending dialog',modal.count()==0)
-              if role=='visitor':check_local_key(p,role)
-
-          def check_local_key(p,role):
-              p.evaluate("localStorage.setItem('ws-notes-credentials-v1',JSON.stringify([{thread_id:'00000000-0000-4000-8000-000000000999',credential:'a'.repeat(64),source:'website',created_at:'2026-12-10T00:00:00Z'}]))")
-              p.locator('#footer .notes-entry').click()
-              notes=p.locator('dialog.notes-dialog[open]')
-              notes.get_by_role('button',name='本机历史反馈',exact=True).click()
-              notes.get_by_role('button',name='移除本地凭证',exact=True).click()
-              modal=p.locator('dialog.ws-confirm[open]')
-              modal.get_by_role('button',name='取消',exact=True).click()
-              check('local key cancel preserves credential',p.evaluate("JSON.parse(localStorage.getItem('ws-notes-credentials-v1')).length")==1)
-              notes.get_by_role('button',name='移除本地凭证',exact=True).click()
-              modal.get_by_role('button',name='移除凭证',exact=True).click()
-              wait(p,"()=>JSON.parse(localStorage.getItem('ws-notes-credentials-v1')).length===0")
-              check('local key confirmed removal leaves parent',notes.is_visible() and modal.count()==0)
-              p.keyboard.press('Escape')
-              p.locator('#nav a[href="#about"]').click()
-              p.locator('#main .about-meta .version').wait_for()
-              check('RC about version',p.locator('#main .about-meta .version').inner_text()=='V0.10.5')
-              p.locator('#main [data-ws-releases]').click()
-              d=p.locator('dialog.ws-about-releases[open]')
-              check('RC newest release open',d.locator('details[open] summary').first.inner_text()=='V0.10.5 · Consistency')
-              check('RC previous release retained',d.locator('details:not([open]) summary').filter(has_text='V0.10.4').count()==1)
-              p.keyboard.press('Escape')
-              p.locator('#nav a[href="#home"]').click()
-              p.locator('.ws-public .ws-post').first.wait_for()
-
-          with sync_playwright()""".replace("\n              ","\n    ").replace("\n          ","\n"))
-          replace("                    if role=='friend':\n                        check_comments", "                    if tag=='candidate':check_confirm(p,role)\n                    if role=='friend':\n                        check_comments")
-          if os.environ['ENGINE']=='webkit':
-              replace("pw.chromium.launch(args=['--host-resolver-rules=MAP * ~NOTFOUND'])","pw.webkit.launch()")
+          s=p.read_text().split('with sync_playwright() as pw:')[0]
           exec(compile(s,str(p),'exec'))
+          ROOT=QA_ROOT/'candidate'
+          panels=[]
+          def capture(p,loc,label):
+              loc.wait_for(state='visible')
+              img=Image.open(io.BytesIO(loc.screenshot(type='png',animations='disabled'))).convert('RGB')
+              img.thumbnail((450,320))
+              panels.append((label,img))
+              return loc.evaluate("""e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return {w:r.width,h:r.height,x:r.x,y:r.y,bg:s.backgroundColor,fg:s.color,scrollW:e.scrollWidth,clientW:e.clientWidth,scrollH:e.scrollHeight,clientH:e.clientHeight}}""")
+          def risk(p,label):
+              a=p.evaluate("""()=>[...document.querySelectorAll('button,a,summary,[role=button]')].filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'&&!e.closest('[hidden]')).map(e=>({text:e.innerText||'',label:e.getAttribute('aria-label')||'',cls:typeof e.className==='string'?e.className:''})).filter(e=>/[\\p{Emoji_Presentation}\\uFE0F]/u.test(e.text)||/^[\\s\\p{Extended_Pictographic}↪↗]+$/u.test(e.text)&&e.text.trim()).slice(0,50)""")
+              print('RENDER_GLYPHS',label,json.dumps(a,ensure_ascii=False),flush=True)
+          def audit(browser,width,theme,lang):
+              c,p,req=setup(browser,'owner',width,theme)
+              try:
+                  p.set_viewport_size({'width':width,'height':740 if width<800 else 900})
+                  p.locator('#theme').click()
+                  settings=p.locator('#at-settings-dialog[open]')
+                  settings.locator('[data-choice="theme:'+theme+'"]').click()
+                  settings.locator('[data-close]').click()
+                  if (p.locator('html').get_attribute('lang')=='zh-CN')!=(lang=='zh'):
+                      p.evaluate("document.dispatchEvent(new Event('ws-language-toggle'))")
+                  check('lang '+lang,p.locator('html').get_attribute('lang')==('zh-CN' if lang=='zh' else 'en'))
+                  check('theme '+theme,p.locator('html').get_attribute('data-theme')==theme)
+                  label=f'{width}-{theme}-{lang}'
+                  risk(p,label+' home')
+                  p.locator('.ws-letters-nav').click()
+                  p.locator('.pv-page .pv-tab').get_by_text('草稿' if lang=='zh' else 'Drafts',exact=True).click()
+                  p.locator('.pv-page .pv-navrow').filter(has_text='QA draft').click()
+                  p.locator('.pv-draft-delete').click()
+                  modal=p.locator('dialog.ws-confirm[open]')
+                  cancel='取消' if lang=='zh' else 'Cancel'
+                  delete='删除草稿' if lang=='zh' else 'Delete draft'
+                  geom=capture(p,modal,label+' draft confirmation')
+                  print('VISUAL_GEOMETRY',label,json.dumps(geom),flush=True)
+                  check(label+' modal fits',geom['x']>=-1 and geom['y']>=-1 and geom['x']+geom['w']<=width+1 and geom['y']+geom['h']<=p.viewport_size['height']+1 and geom['scrollW']<=geom['clientW']+1 and geom['scrollH']<=geom['clientH']+1)
+                  check(label+' localized actions',modal.get_by_role('button',name=cancel,exact=True).count()==1 and modal.get_by_role('button',name=delete,exact=True).count()==1)
+                  check(label+' actual danger icon',modal.locator('.ws-confirm-symbol svg').count()==1 and modal.locator('.ws-danger').count()==1)
+                  risk(p,label+' letters')
+                  modal.get_by_role('button',name=cancel,exact=True).click()
+                  check(label+' cancel no delete',p.evaluate('window.__qaDeleteCalls.length')==0)
+                  p.evaluate("location.hash='#home'")
+                  p.locator('#main').wait_for(state='visible')
+                  p.locator('.ws-identity').click()
+                  p.get_by_role('button',name='进入 Studio' if lang=='zh' else 'Open Studio',exact=True).click()
+                  signout=p.locator('.ws-side-bottom').get_by_role('button',name='退出登录' if lang=='zh' else 'Sign out',exact=True)
+                  signout.wait_for()
+                  capture(p,p.locator('.ws-side-bottom'),label+' Studio actions')
+                  geom=signout.evaluate("""e=>{const a=e.querySelector('.ws-nav-icon'),s=a.querySelector('svg'),r=s.getBoundingClientRect();return {text:a.textContent,w:r.width,h:r.height,stroke:getComputedStyle(s).stroke,color:getComputedStyle(e).color}}""")
+                  check(label+' logout vector',geom['text']=='' and geom['w']>=12 and geom['h']>=12 and geom['stroke']==geom['color'])
+                  risk(p,label+' studio')
+                  p.locator('.ws-side-bottom').get_by_text('返回网站' if lang=='zh' else 'Back to website',exact=True).click()
+              finally:
+                  c.close()
+          with sync_playwright() as pw:
+              engine=os.environ['ENGINE']
+              browser=pw.webkit.launch() if engine=='webkit' else pw.chromium.launch(args=['--host-resolver-rules=MAP * ~NOTFOUND'])
+              for width,theme,lang in [(390,'light','zh'),(390,'dark','en'),(1440,'light','en'),(1440,'dark','zh')]:
+                  try:audit(browser,width,theme,lang)
+                  except Exception:errors.append(f'{width}/{theme}/{lang}: '+traceback.format_exc())
+              browser.close()
+          if panels:
+              # Rendered dialog and logout rows only; all data synthetic. Compact contact sheet.
+              w=920; row_h=390; sheet=Image.new('RGB',(w,row_h*((len(panels)+1)//2)),(222,225,226));draw=ImageDraw.Draw(sheet)
+              for i,(name,img) in enumerate(panels):
+                  x=(i%2)*460;y=(i//2)*row_h
+                  draw.text((x+8,y+8),name,fill=(20,25,29))
+                  sheet.paste(img,(x+(460-img.width)//2,y+26))
+              out=OUT/('visual-'+engine+'.jpg');sheet.save(out,quality=60,optimize=True)
+              print('VISUAL_JPEG '+base64.b64encode(out.read_bytes()).decode(),flush=True)
+          report={'engine':engine,'checks':len(checks),'passed':sum(r['pass'] for r in checks),'failures':[r['name'] for r in checks if not r['pass']],'errors':errors,'details':checks}
+          (OUT/('visual-'+engine+'.json')).write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print(json.dumps(report,ensure_ascii=False,indent=2),flush=True)
+          if errors or report['failures']:raise SystemExit(1)
           PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: v0105-rc-${{ matrix.engine }}
-          path: qa-output/v0104-a1-report.json
+          name: v0105-visual-${{ matrix.engine }}
+          path: qa-output/
           retention-days: 14
