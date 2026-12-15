@@ -1,0 +1,10 @@
+{
+  "name": "whistling-snow-collection-test",
+  "compatibility_date": "2026-12-15",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./_collection_preview",
+    "not_found_handling": "404-page"
+  }
+}
