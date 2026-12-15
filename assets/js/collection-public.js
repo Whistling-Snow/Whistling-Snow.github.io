@@ -54,7 +54,7 @@ function connect({db,main,tr,canEdit=()=>false,openQuick=()=>{}}){
    }
    const other=link('','#collection/other','cc-other');const words=el('div');words.append(el('h2','',tr('其他收藏','Other collections')),el('p','cc-meta',tr('保留原有收藏分类','Existing collection categories')));other.append(words,el('span','cc-room-arrow','↗'));host.append(lead,intro,ownerActions(),grid,other);return end
   }
-  const nav=el('div','cc-nav'),navLinks=el('nav');navLinks.setAttribute('aria-label',tr('电影馆导航','Cinema navigation'));nav.append(link(tr('收藏 / 电影馆','Collection / Cinema'),'#collection'));for(const [v,label,href] of [['screen',tr('放映厅','Screening room'),'#collection/cinema'],['archive',tr('电影档案','Film archive'),'#collection/cinema/archive']]){const a=link(label,href);if(v===variant)a.setAttribute('aria-current','page');navLinks.append(a)}nav.append(navLinks);host.append(nav,ownerActions());
+  const nav=el('div','cc-nav'),navLinks=el('nav');navLinks.setAttribute('aria-label',tr('电影馆导航','Cinema navigation'));nav.append(link(tr('收藏 / 电影馆','Collection / Cinema'),'#collection'));for(const [v,label,href] of [['screen',tr('放映厅','Screening room'),'#collection/cinema'],['archive',tr('电影档案','Film archive'),'#collection/cinema/archive']]){const a=link(label,href);if(v===variant)a.setAttribute('aria-current','page');navLinks.append(a)}const navRight=el('div','cc-nav-right');navRight.append(navLinks,ownerActions());nav.append(navRight);host.append(nav);
   const state=el('p','cc-status');state.setAttribute('role','status');
   if(!db){state.textContent=tr('收藏服务暂未连接。','Collection service unavailable.');host.append(state);return end}
   const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
