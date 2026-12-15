@@ -18,7 +18,7 @@
     }catch{return null;}
   }
   function makePolicy(config){
-    if(!config||!TOKEN.test(config.product)||!TOKEN.test(config.release)||
+    if(!config||typeof config.product!=='string'||typeof config.release!=='string'||!TOKEN.test(config.product)||!TOKEN.test(config.release)||
       !['candidate','production'].includes(config.environment)||
       !Array.isArray(config.files)||!config.files.length)throw new Error('Invalid Observe configuration');
     const product=config.product, release=config.release, environment=config.environment;
