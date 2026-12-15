@@ -2,7 +2,7 @@
 (()=>{'use strict';
  const modules=window.WhistlingSnowModules;
  const {url,publishableKey}=modules.config;
- const allowed=['http://localhost:4173','http://127.0.0.1:4173','https://whistling-snow-collection-test.pages.dev'].includes(location.origin)&&url==='https://skepaifceruujntcagoa.supabase.co'&&/^sb_publishable_[A-Za-z0-9_-]+$/.test(publishableKey);
+ const allowed=['http://localhost:4173','http://127.0.0.1:4173','https://whistling-snow-collection-test.ckx0047.workers.dev'].includes(location.origin)&&url==='https://skepaifceruujntcagoa.supabase.co'&&/^sb_publishable_[A-Za-z0-9_-]+$/.test(publishableKey);
  if(!allowed||!window.supabase){modules.identityBootstrap=null;return}
  let db;try{db=window.supabase.createClient(url,publishableKey,{auth:{persistSession:true,storageKey:'ws-collection-test-auth-v1',autoRefreshToken:true,detectSessionInUrl:false}})}catch{modules.identityBootstrap=null;return}
  let revision=0,known=false,key=null,latest=null,flight=null,startup=null,listener=null;
