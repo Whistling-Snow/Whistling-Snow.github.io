@@ -6,3 +6,6 @@ See [FEEDBACK.md](FEEDBACK.md) for reusable local operation feedback and reduced
 
 ## Dialog 03 / Motion 04
 See [DIALOG.md](DIALOG.md) for dialog structure, keyboard handling and shared motion tokens.
+
+## Theme 05
+See [THEME.md](THEME.md) for semantic visual tokens and product overrides.
