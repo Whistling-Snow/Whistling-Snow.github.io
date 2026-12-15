@@ -1,4 +1,4 @@
-name: V0.10.5 A1 isolated confirmation and icon regression
+name: V0.10.5 RC isolated confirmation and release verification
 on:
   push:
     branches: [qa/v0.10.4-repair]
@@ -23,7 +23,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 3a27b20820d163364139ae39b5c87a4b6bdd6245
+          ref: dca405d396050ecc0ebcb6669c2c866bd0bde07a
           path: candidate
           persist-credentials: false
       - uses: actions/setup-python@v5
@@ -73,6 +73,32 @@ jobs:
               p.evaluate("""+"'''"+"""()=>{window.__qaConfirmResult=null;window.WhistlingSnowModules.confirmDialog({title:'QA',message:'QA',action:'OK',tr:(a,b)=>b,host:document.querySelector('#qa-confirm-host'),valid:()=>window.__qaConfirmValid}).then(v=>window.__qaConfirmResult=v);document.querySelector('#qa-confirm-host').remove()}"""+"'''"+""")
               wait(p,"()=>window.__qaConfirmResult===false")
               check(role+' removed host invalidates pending dialog',modal.count()==0)
+              if role=='visitor':check_local_key(p,role)
+
+          def check_local_key(p,role):
+              p.evaluate("localStorage.setItem('ws-notes-credentials-v1',JSON.stringify([{thread_id:'00000000-0000-4000-8000-000000000999',credential:'a'.repeat(64),source:'website',created_at:'2026-12-10T00:00:00Z'}]))")
+              p.locator('#footer .notes-entry').click()
+              notes=p.locator('dialog.notes-dialog[open]')
+              notes.get_by_role('button',name='本机历史反馈',exact=True).click()
+              notes.get_by_role('button',name='移除本地凭证',exact=True).click()
+              modal=p.locator('dialog.ws-confirm[open]')
+              modal.get_by_role('button',name='取消',exact=True).click()
+              check('local key cancel preserves credential',p.evaluate("JSON.parse(localStorage.getItem('ws-notes-credentials-v1')).length")==1)
+              notes.get_by_role('button',name='移除本地凭证',exact=True).click()
+              modal.get_by_role('button',name='移除凭证',exact=True).click()
+              wait(p,"()=>JSON.parse(localStorage.getItem('ws-notes-credentials-v1')).length===0")
+              check('local key confirmed removal leaves parent',notes.is_visible() and modal.count()==0)
+              p.keyboard.press('Escape')
+              p.locator('#nav a[href="#about"]').click()
+              p.locator('#main .about-meta .version').wait_for()
+              check('RC about version',p.locator('#main .about-meta .version').inner_text()=='V0.10.5')
+              p.locator('#main [data-ws-releases]').click()
+              d=p.locator('dialog.ws-about-releases[open]')
+              check('RC newest release open',d.locator('details[open] summary').first.inner_text()=='V0.10.5 · Consistency')
+              check('RC previous release retained',d.locator('details:not([open]) summary').filter(has_text='V0.10.4').count()==1)
+              p.keyboard.press('Escape')
+              p.locator('#nav a[href="#home"]').click()
+              p.locator('.ws-public .ws-post').first.wait_for()
 
           with sync_playwright()""".replace("\n              ","\n    ").replace("\n          ","\n"))
           replace("                    if role=='friend':\n                        check_comments", "                    if tag=='candidate':check_confirm(p,role)\n                    if role=='friend':\n                        check_comments")
@@ -83,6 +109,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: v0105-a1-${{ matrix.engine }}
+          name: v0105-rc-${{ matrix.engine }}
           path: qa-output/v0104-a1-report.json
           retention-days: 14
