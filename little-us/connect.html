@@ -77,8 +77,8 @@ function updateControls(){
  $('#connection-label').textContent=!logged?'未登录 · 测试专用':!online?'连接未确认 · 请刷新':paired?'已配对 · 前台同步测试':'等待完成配对';
  $('#switch').textContent=logged?(paired?names[actor]+' · 设置':'连接设置'):'连接测试';
  $('#open-state').disabled=!canWrite();$('#note').disabled=!canWrite();
- $('#quick button,#states button').forEach(b=>b.disabled=!canWrite());
- $('#connection-dialog button[type=submit],#create-pair,#refresh-pair,#clear-status,#leave-pair,#logout').forEach(b=>b.disabled=busy);
+ $$('#quick button,#states button').forEach(b=>b.disabled=!canWrite());
+ $$('#connection-dialog button[type=submit],#create-pair,#refresh-pair,#clear-status,#leave-pair,#logout').forEach(b=>b.disabled=busy);
 }
 function renderConnected(){render();updateControls();}
 function fmtTime(value){const d=new Date(value);return Number.isFinite(d.getTime())?d.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}):'时间未知'}
