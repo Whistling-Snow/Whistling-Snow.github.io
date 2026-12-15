@@ -6,10 +6,10 @@ const assert=require('node:assert/strict');
 const git=(...args)=>cp.execFileSync('git',args,{encoding:'utf8',maxBuffer:16*1024*1024});
 const full=/^[0-9a-f]{40}$/;
 function commit(s){assert.match(s,full,'Use full immutable commit SHA');assert.equal(git('rev-parse','--verify',s+'^{commit}').trim(),s);return s;}
-function pathCheck(p){assert.ok(typeof p==='string'&&p.length&& !p.startsWith('/')&&!p.includes('\\')&&!p.includes('\0')&&!p.split('/').some(x=>!x||x==='.'||x==='..'), 'Invalid repository path');return p;}
+function pathCheck(p){assert.ok(typeof p==='string'&&p.length&& !p.startsWith('/')&&!p.includes('\\')&&!/[\u0000-\u001f\u007f]/.test(p)&&!p.split('/').some(x=>!x||x==='.'||x==='..'), 'Invalid repository path');return p;}
 function paths(arr){assert.ok(Array.isArray(arr));const set=new Set(arr.map(pathCheck));assert.equal(set.size,arr.length,'Duplicate path');return set;}
 function diff(a,b){return git('diff','--name-only','--no-renames','-z',a,b,'--').split('\0').filter(Boolean).sort();}
-function entry(ref,p){const r=git('ls-tree','-z',ref,'--',p).split('\0').filter(Boolean);if(!r.length)return null;assert.equal(r.length,1,'Expected one file');const [meta,name]=r[0].split('\t');assert.equal(name,p);const [mode,type,sha]=meta.split(' ');assert.equal(type,'blob','Only regular files supported');assert.ok(['100644','100755'].includes(mode),'Symlink or unsupported file type');return {mode,sha};}
+function entry(ref,p){const r=git('--literal-pathspecs','ls-tree','-z',ref,'--',p).split('\0').filter(Boolean);if(!r.length)return null;assert.equal(r.length,1,'Expected one file');const [meta,name]=r[0].split('\t');assert.equal(name,p);const [mode,type,sha]=meta.split(' ');assert.equal(type,'blob','Only regular files supported');assert.ok(['100644','100755'].includes(mode),'Symlink or unsupported file type');return {mode,sha};}
 function same(a,b,msg){assert.deepEqual(a,b,msg);}
 function verify(plan){
  const base=commit(plan.base),candidate=commit(plan.candidate);
