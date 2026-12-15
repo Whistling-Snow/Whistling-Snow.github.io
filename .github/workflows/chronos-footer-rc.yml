@@ -1,0 +1,40 @@
+name: Chronos compact footer candidate
+on:
+  push:
+    branches: [chronos-footer-rc1]
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Release 07 path gate
+        run: |
+          git show 3afbb8f354dae537382b090aa95ce5ae452009fe:release/gate.cjs > "$RUNNER_TEMP/gate.cjs"
+          node -e 'require("fs").writeFileSync(process.env.RUNNER_TEMP+"/plan.json",JSON.stringify({base:"c02c277297ebada4b3addcce329cbbc800620903",candidate:process.env.GITHUB_SHA,productFiles:["tools/course-planner.html","tools/snow-foundation/footer.css","tools/snow-foundation/footer.js","tools/snow-foundation/FOOTER.md"],candidateOnlyFiles:["tests/chronos-footer.cjs",".github/workflows/chronos-footer-rc.yml"]}))'
+          node "$RUNNER_TEMP/gate.cjs" "$RUNNER_TEMP/plan.json"
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.51.1
+          npx playwright install --with-deps chromium webkit
+      - name: Footer and privacy controls
+        run: node tests/chronos-footer.cjs
+      - name: Inherited business and PWA regression with new footer entry
+        run: |
+          git show 1c560a2397f934ac16ae828f963681f2f7ce2a14:tests/chronos-theme.cjs > tests/chronos-theme-inherited.cjs
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('tests/chronos-theme-inherited.cjs')
+          s=p.read_text()
+          s=s.replace("await page.locator('#cpInstallGuide summary').click();assert.equal(await page.locator('#cpInstallGuide').getAttribute('open'),'');","await page.locator('#cpInstallGuide').click();assert.equal(await page.locator('.cp-modal h2').innerText(),'安装与离线');await page.locator('.cp-modal .cp-close').click();")
+          s=s.replace("#cpInstallGuide summary","#cpInstallGuide")
+          p.write_text(s)
+          PY
+          node tests/chronos-theme-inherited.cjs
