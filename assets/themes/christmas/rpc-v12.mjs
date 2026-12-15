@@ -50,14 +50,14 @@ export function createDecemberRPC({rpc,readIdentity,onState=()=>{}}){
  async function snapshot(e,a){
   const token={p_token:a.token},page={p_limit:100,p_offset:0};
   const clock=status(await call('status',token,e,a),a.role);
-  const raw=await call('tree',token,e,a);
-  const next={...blank(),role:a.role,scene:desired,status:clock,tree:tree(raw)};
-  if(a.role==='friend')next.mine=mine(await call('mine',{...token,...page},e,a));
-  else{
-   next.collection=collection(await call('collection',page,e,a));
-   const l=await call('lamp',{},e,a);if(typeof l!=='boolean')fail('INVALID_RESPONSE');next.lamp=l;
-  }
-  next.mailbox=mailbox(await call('mailbox',{...token,...page},e,a),a.role);
+  // Verify status first, then fetch independently authorized projections concurrently.
+  // Do not publish an authorized view until all projections validate.
+  const shared=[call('tree',token,e,a),call('mailbox',{...token,...page},e,a)];
+  const jobs=a.role==='friend'?[...shared,call('mine',{...token,...page},e,a)]:[...shared,call('collection',page,e,a),call('lamp',{},e,a)];
+  const [raw,mail,details,l]=await Promise.all(jobs);
+  const next={...blank(),role:a.role,scene:desired,status:clock,tree:tree(raw),mailbox:mailbox(mail,a.role)};
+  if(a.role==='friend')next.mine=mine(details);
+  else{next.collection=collection(details);if(typeof l!=='boolean')fail('INVALID_RESPONSE');next.lamp=l;}
   check(e,a);return next;
  }
  async function revalidate(){

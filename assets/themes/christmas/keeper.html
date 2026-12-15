@@ -256,14 +256,14 @@ function createDecemberRPC({rpc,readIdentity,onState=()=>{}}){
  async function snapshot(e,a){
   const token={p_token:a.token},page={p_limit:100,p_offset:0};
   const clock=status(await call('status',token,e,a),a.role);
-  const raw=await call('tree',token,e,a);
-  const next={...blank(),role:a.role,scene:desired,status:clock,tree:tree(raw)};
-  if(a.role==='friend')next.mine=mine(await call('mine',{...token,...page},e,a));
-  else{
-   next.collection=collection(await call('collection',page,e,a));
-   const l=await call('lamp',{},e,a);if(typeof l!=='boolean')fail('INVALID_RESPONSE');next.lamp=l;
-  }
-  next.mailbox=mailbox(await call('mailbox',{...token,...page},e,a),a.role);
+  // Verify status first, then fetch independently authorized projections concurrently.
+  // Do not publish an authorized view until all projections validate.
+  const shared=[call('tree',token,e,a),call('mailbox',{...token,...page},e,a)];
+  const jobs=a.role==='friend'?[...shared,call('mine',{...token,...page},e,a)]:[...shared,call('collection',page,e,a),call('lamp',{},e,a)];
+  const [raw,mail,details,l]=await Promise.all(jobs);
+  const next={...blank(),role:a.role,scene:desired,status:clock,tree:tree(raw),mailbox:mailbox(mail,a.role)};
+  if(a.role==='friend')next.mine=mine(details);
+  else{next.collection=collection(details);if(typeof l!=='boolean')fail('INVALID_RESPONSE');next.lamp=l;}
   check(e,a);return next;
  }
  async function revalidate(){
@@ -804,14 +804,16 @@ window.WSDecemberV12Lab=Object.freeze({
  disconnect:disconnectLive,revalidate:recheckLive
 });
 window.addEventListener('focus',()=>{void recheckLive()});
-window.addEventListener('pagehide',()=>{refreshFlight=null;if(api)api.invalidate()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){refreshFlight=null;if(api)api.invalidate()}else void recheckLive()});
+window.addEventListener('pagehide',e=>{if(!e.persisted){refreshFlight=null;if(api)api.invalidate()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)void recheckLive()});
 setInterval(()=>{if(allowed&&!operationPending&&!busy&&!document.hidden){const before=simTime;simTime=liveClock();if(labPolicy.beijing(before).year!==labPolicy.beijing(simTime).year||labPolicy.beijing(before).month!==labPolicy.beijing(simTime).month||Math.floor((before+28800000)/86400000)!==Math.floor((simTime+28800000)/86400000)){void recheckLive()}else if(role==='owner'&&scene==='keeper'&&Math.floor(before/60000)!==Math.floor(simTime/60000)){void recheckLive()}else if(scene==='original')updateDateItems()}},1000);
 
 render();
 
 
 // Private RC1 host bridge. Same-origin frame only. No independent login or persistent credential.
+const frameLayoutCss=node('style');frameLayoutCss.textContent=`html[data-ws-frame] main{position:relative;width:100%;max-width:none;padding:var(--ws-frame-top,60px) 0 20px;margin:0;display:flex;flex-direction:column;align-items:center}html[data-ws-frame] .mast{position:absolute;top:18px;left:50%;transform:translateX(-50%);width:min(var(--ws-frame-main,1160px),calc(100% - 28px));padding:0 0 12px}html[data-ws-frame] #stage{order:0;width:var(--ws-frame-width,90vw);height:var(--ws-frame-height,70vh);max-width:100%;flex:none;aspect-ratio:auto;border-radius:5px}html[data-ws-frame] .hero{order:1;padding:8px 12px 2px}html[data-ws-frame] .hero h1{font-size:clamp(24px,4vh,40px);margin:0 0 5px}html[data-ws-frame] .quiet{order:2;justify-content:center;margin:0 auto;max-width:100%;flex-wrap:wrap}html[data-ws-frame] #detail{order:3}html[data-ws-frame] #cab,html[data-ws-frame] #lab{order:4}html[data-ws-frame][data-theme=light] body{background:#f5f0e3}@media(max-width:600px){html[data-ws-frame] .mast{top:8px;padding-bottom:4px}html[data-ws-frame] .hero h1{font-size:clamp(24px,7vw,36px)}}`;document.head.append(frameLayoutCss);
+
 window.WSDecemberFrame=Object.freeze({
  async enter(options,back){
   if(location.origin!=="https://whistling-snow.github.io"||parent===window||typeof back!=='function')return false;
@@ -822,6 +824,8 @@ window.WSDecemberFrame=Object.freeze({
   $('#labToggle').hidden=true;document.querySelector('.mast span:last-child').textContent='Somewhere in December.';
   return true;
  },
+ layout(g){if(parent===window||!g||![g.width,g.height,g.top,g.mainWidth].every(Number.isFinite)||g.width<=0||g.height<=0)return;document.documentElement.dataset.wsFrame='';for(const [key,value] of [['width',g.width],['height',g.height],['top',g.top],['main',g.mainWidth]])document.documentElement.style.setProperty('--ws-frame-'+key,value+'px')},
+ async resume(){if(parent===window)return false;const until=Date.now()+12000;while(operationPending&&Date.now()<until)await new Promise(r=>setTimeout(r,50));if(operationPending||!api||!allowed)return false;await recheckLive();return allowed&&scene==='keeper'&&!!api&&api.getState().role!=='visitor'},
  exit(){window.WSDecemberV12Lab.disconnect()}
 });
 </script></body></html>
