@@ -71,7 +71,7 @@ function connect({db,main,tr,canEdit=()=>false,openQuick=()=>{}}){
   }
   const layout=el('div','cc-layout'),screening=el('section','cc-screening'),head=el('div','cc-screen-lead'),stage=el('div','cc-stage open'),screen=el('div','cc-screen'),fallback=el('p','cc-fallback',tr('正在读取公开收藏…','Loading public films…'));head.append(el('h1','cc-title','Cinema.'),el('span','cc-kicker','COLLECTION / 01'));screen.append(fallback);stage.append(screen,el('div','cc-cloth left'),el('div','cc-cloth right'));
   const caption=el('div','cc-caption'),name=el('h2'),info=el('p','cc-meta'),controls=el('div','cc-actions');let open=true,dim=false,cloth=null;
-  const start=btn(tr('拉开幕布','Open curtain'),()=>toggle.click(),'cc-start');start.hidden=true;stage.append(start);
+  const start=btn('',()=>toggle.click(),'cc-start');start.setAttribute('aria-label',tr('拉开幕布','Open curtain'));start.title=tr('点击拉开幕布','Click to open curtain');start.hidden=true;stage.append(start);
   const toggle=btn(tr('合上幕布','Close curtain'),()=>{open=!open;stage.classList.toggle('open',open);start.hidden=open;toggle.textContent=open?tr('合上幕布','Close curtain'):tr('拉开幕布','Open curtain');toggle.setAttribute('aria-pressed',String(!open))});
   const lamp=btn(tr('环境灯：亮','Lights: on'),()=>{dim=!dim;stage.classList.toggle('dim',dim);cloth?.dim(dim);lamp.textContent=dim?tr('环境灯：暗','Lights: dim'):tr('环境灯：亮','Lights: on');lamp.setAttribute('aria-pressed',String(dim))});
   const colors=el('select');colors.setAttribute('aria-label',tr('幕布颜色','Curtain color'));for(const [i,n] of [tr('酒红','Burgundy'),tr('暖金','Gold'),tr('墨绿','Pine')].entries()){const o=el('option','',n);o.value=i;colors.append(o)}colors.value='2';colors.onchange=()=>cloth?.color(Number(colors.value));
