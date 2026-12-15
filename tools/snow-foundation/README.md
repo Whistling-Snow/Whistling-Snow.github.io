@@ -9,3 +9,6 @@ See [DIALOG.md](DIALOG.md) for dialog structure, keyboard handling and shared mo
 
 ## Theme 05
 See [THEME.md](THEME.md) for semantic visual tokens and product overrides.
+
+## Observe 06 / Product Footer
+See [OBSERVE.md](OBSERVE.md) for explicit consent and minimal error envelopes, and [FOOTER.md](FOOTER.md) for product footer and dialog integration. Lab demonstrations use synthetic events and memory-only consent, not Sentry. Starter 1.1 embeds the reusable cores without SDK, DSN or activation.
