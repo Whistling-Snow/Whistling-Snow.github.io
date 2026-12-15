@@ -1,13 +1,17 @@
-name: V0.10.4 B5 WebKit compatibility and source archive
+name: V0.10.5 A1 isolated confirmation and icon regression
 on:
   push:
     branches: [qa/v0.10.4-repair]
 permissions:
   contents: read
 jobs:
-  webkit:
+  targeted:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -19,38 +23,66 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: e68ad8efa7584f969db7b39febbc8e246053f95c
+          ref: 3a27b20820d163364139ae39b5c87a4b6bdd6245
           path: candidate
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: pip install playwright==1.51.0
-      - run: python -m playwright install --with-deps webkit
-      - name: Archive exact B5 and protected source manifest
-        run: |
-          mkdir -p qa-output
-          git -C candidate archive --format=zip --prefix=Whistling-Snow-V0.10.4-B5/ HEAD > qa-output/Whistling-Snow-V0.10.4-B5.zip
-          git -C candidate ls-tree -r HEAD > qa-output/source-manifest.txt
-          sha256sum qa-output/Whistling-Snow-V0.10.4-B5.zip
-      - name: Reuse targeted assertions in WebKit
+      - run: python -m playwright install --with-deps ${{ matrix.engine }}
+      - name: Run original regression with updated confirmation selectors plus focused checks
+        env:
+          ENGINE: ${{ matrix.engine }}
         run: |
           python - <<'PY'
+          import os
           from pathlib import Path
           p=Path('.qa/v0104-targeted.py')
           s=p.read_text()
-          old="pw.chromium.launch(args=['--host-resolver-rules=MAP * ~NOTFOUND'])"
-          assert s.count(old)==1
-          # Every route remains intercepted by the original synthetic harness.
-          s=s.replace(old,"pw.webkit.launch()").replace("Chromium with intercepted","WebKit with intercepted")
+          def replace(a,b,n=1):
+              global s
+              assert s.count(a)==n, a
+              s=s.replace(a,b)
+          replace("p.once('dialog',lambda d:d.dismiss());button.click()", "button.click();p.locator('dialog.ws-confirm[open]').get_by_role('button',name='取消',exact=True).click()")
+          replace("p.once('dialog',lambda d:d.accept());button.click()", "button.click();p.locator('dialog.ws-confirm[open]').get_by_role('button',name='删除草稿',exact=True).click()",2)
+          replace("    p.locator('.ws-side-nav').get_by_text('内容管理',exact=True).click()\n    p.locator('.ws-row')", "    signout=p.locator('.ws-side-bottom').get_by_role('button',name='退出登录',exact=True)\n    check('Studio sign-out line icon',signout.locator('svg path').count()==1 and signout.locator('.ws-nav-icon').inner_text()=='')\n    p.locator('.ws-side-nav').get_by_text('内容管理',exact=True).click()\n    p.locator('.ws-row')")
+          replace("    check('comment management actions retained',detail.locator('.ws-c-manage[open] .ws-c-manage-options button:visible').count()==4)", """    check('comment management actions retained',detail.locator('.ws-c-manage[open] .ws-c-manage-options button:visible').count()==4)
+              before_count=p.evaluate("window.__qaRpcCalls.filter(x=>x==='ws_comments_manage').length")
+              detail.locator('.ws-c-manage[open]').get_by_role('button',name='删除评论',exact=True).click()
+              modal=p.locator('dialog.ws-confirm[open]')
+              check('comment confirmation preserves parent',detail.is_visible() and modal.is_visible())
+              p.keyboard.press('Escape')
+              check('comment cancel avoids write',p.evaluate("window.__qaRpcCalls.filter(x=>x==='ws_comments_manage').length")==before_count and detail.is_visible())""".replace("\n              ","\n    "))
+          replace("    p.locator('.ws-side-bottom').get_by_text('返回网站',exact=True).click()\n\nwith sync_playwright()", """    p.get_by_role('button',name='全部已读',exact=True).click()
+              p.locator('dialog.ws-confirm[open]').get_by_role('button',name='取消',exact=True).click()
+              check('bulk read cancel keeps messages',p.locator('.obs-message-row').filter(has_text='QA_ACTIVE').is_visible())
+              p.locator('.ws-side-bottom').get_by_text('返回网站',exact=True).click()
+
+          def check_confirm(p,role):
+              p.evaluate(""" + "'''"+ """()=>{window.__qaConfirmResult=null;const h=document.createElement('div');h.id='qa-confirm-host';const b=document.createElement('button');b.textContent='QA trigger';h.append(b);document.body.append(h);b.focus();window.__qaConfirmValid=true;window.WhistlingSnowModules.confirmDialog({title:'QA <b> literal',message:'QA body',action:'Delete',tr:(a,b)=>b,host:h,valid:()=>window.__qaConfirmValid}).then(v=>window.__qaConfirmResult=v)}"""+"'''"+ """)
+              modal=p.locator('dialog.ws-confirm[open]')
+              modal.wait_for()
+              check(role+' safe text and cancel focus',modal.locator('h2').inner_text()=='QA <b> literal' and modal.locator('h2 b').count()==0 and p.evaluate("document.activeElement.textContent")=='Cancel')
+              check(role+' mobile dialog fits viewport',modal.evaluate("e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1}"))
+              p.evaluate("""+"'''"+"""()=>window.WhistlingSnowModules.confirmDialog({title:'Duplicate',message:'QA',action:'OK',tr:(a,b)=>b}).then(v=>window.__qaDuplicate=v)"""+"'''"+""")
+              check(role+' duplicate blocked',p.evaluate('window.__qaDuplicate') is False and modal.count()==1)
+              p.keyboard.press('Escape')
+              wait(p,"()=>window.__qaConfirmResult===false")
+              check(role+' Escape restores focus',p.evaluate("document.activeElement.textContent")=='QA trigger')
+              p.evaluate("""+"'''"+"""()=>{window.__qaConfirmResult=null;window.WhistlingSnowModules.confirmDialog({title:'QA',message:'QA',action:'OK',tr:(a,b)=>b,host:document.querySelector('#qa-confirm-host'),valid:()=>window.__qaConfirmValid}).then(v=>window.__qaConfirmResult=v);document.querySelector('#qa-confirm-host').remove()}"""+"'''"+""")
+              wait(p,"()=>window.__qaConfirmResult===false")
+              check(role+' removed host invalidates pending dialog',modal.count()==0)
+
+          with sync_playwright()""".replace("\n              ","\n    ").replace("\n          ","\n"))
+          replace("                    if role=='friend':\n                        check_comments", "                    if tag=='candidate':check_confirm(p,role)\n                    if role=='friend':\n                        check_comments")
+          if os.environ['ENGINE']=='webkit':
+              replace("pw.chromium.launch(args=['--host-resolver-rules=MAP * ~NOTFOUND'])","pw.webkit.launch()")
           exec(compile(s,str(p),'exec'))
           PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: v0104-b5-webkit-and-source
-          path: |
-            qa-output/Whistling-Snow-V0.10.4-B5.zip
-            qa-output/source-manifest.txt
-            qa-output/v0104-a1-report.json
+          name: v0105-a1-${{ matrix.engine }}
+          path: qa-output/v0104-a1-report.json
           retention-days: 14
