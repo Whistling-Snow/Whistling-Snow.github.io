@@ -1,0 +1,22 @@
+name: Snow Foundation starter acceptance
+on:
+  push:
+    branches: [snow-foundation-starter-v1]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  starter:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node starter/create.test.cjs
+      - run: node starter/create.cjs starter/example.json "$RUNNER_TEMP/starter.html"
+      - run: |
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install --with-deps chromium webkit
+          node starter/browser.test.cjs
