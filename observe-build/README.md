@@ -1,6 +1,6 @@
 # Observe 06 candidate distribution
 
-The previously tested SDK bundle SHA-256 is d046aa73fb0ad63203be28b6611293c12068c8a511cbe40d4249f333785bc427. Exact dependency lock SHA-256 is 0d54de3d94cc77dd01c741fe9bf00d885f60a61c1c3ebd94647f86d3d552bd95, archived in the private receipt CI artifact. The build rejects dependency or output drift. Candidate CI prepares the same lock, verifies its digest, installs with npm ci, and packages the unchanged Chronos shell plus the reviewed Observe module, SDK and bundled third-party notices.
+The previously tested SDK bundle SHA-256 is d046aa73fb0ad63203be28b6611293c12068c8a511cbe40d4249f333785bc427. Exact dependency lock SHA-256 is 0d54de3d94cc77dd01c741fe9bf00d885f60a61c1c3ebd94647f86d3d552bd95, archived in the private receipt CI artifact and checked in byte-identically at observe-build/package-lock.json. The build rejects dependency or output drift. Candidate CI copies the checked-in lock, verifies its digest, installs with npm ci, and packages the unchanged Chronos shell plus the reviewed Observe module, SDK and bundled third-party notices.
 
 The candidate configuration is explicitly disabled and contains no actual DSN. The builder does not support production activation, publication, or modifying the live site. The generated artifact is a candidate, not a deployed release. Real browser receipt was validated separately in an isolated private candidate; no user data was involved.
 
