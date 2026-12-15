@@ -1,0 +1,29 @@
+name: Snow Foundation Lab browser acceptance
+on:
+  push:
+    branches: [snow-foundation-lab-rc1]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check candidate boundary
+        run: |
+          git show 3afbb8f354dae537382b090aa95ce5ae452009fe:release/gate.cjs > "$RUNNER_TEMP/snow-release-gate.cjs"
+          node -e 'require("node:fs").writeFileSync(process.env.RUNNER_TEMP+"/snow-plan.json",JSON.stringify({base:"04e2a9380d8c8caf2089331cbd685957d4dfb5bd",candidate:process.env.GITHUB_SHA,productFiles:["tools/snow-foundation/lab/index.html","tools/snow-foundation/lab/lab.css","tools/snow-foundation/lab/lab.js","tools/snow-foundation/lab/README.md"],candidateOnlyFiles:["tests/snow-foundation-lab.cjs",".github/workflows/snow-foundation-lab-rc.yml"]}))'
+          node "$RUNNER_TEMP/snow-release-gate.cjs" "$RUNNER_TEMP/snow-plan.json"
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install --with-deps chromium webkit
+      - name: Run lab acceptance
+        run: node tests/snow-foundation-lab.cjs
