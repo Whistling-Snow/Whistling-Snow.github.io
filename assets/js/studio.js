@@ -23,17 +23,17 @@ if(page==='collection'){const box=panel(ctx.tr('电影馆','Cinema')),tabs=ctx.e
 
 function openPage(page){if(!ctx.owner)return;ctx.show();studio(null,page)}
 // In-context Collection management: same verified session and dialog lifecycle as Studio.
-async function openCollectionQuick(mode='add',filmId=null){
+async function openCollectionQuick(mode='add',filmId=null,options={}){
  if(!ctx.owner||ctx.viewMode!=='owner'||ctx.studioBusy||ctx.dialog.open)return;
  const hash=location.hash,run=ctx.studioRun;
  if(!await ctx.verify()||!ctx.owner||ctx.viewMode!=='owner'||ctx.studioBusy||ctx.dialog.open||hash!==location.hash||run!==ctx.studioRun)return;
  ctx.cancelConfirmation?.();ctx.clearMedia();ctx.composerSnapshot=null;ctx.current=null;
  const token=++ctx.studioRun;ctx.dialog.className='ws-dialog ws-collection-quick';ctx.dialog.replaceChildren();
  const head=ctx.el('div',null,'ws-head'),heading=ctx.el('div');
- heading.append(ctx.el('div','COLLECTION / CINEMA','eyebrow'),ctx.el('h2',mode==='add'?ctx.tr('添加影片','Add film'):ctx.tr('馆藏与观影日记','Films & viewing diary')));
+ heading.append(ctx.el('div','COLLECTION / CINEMA','eyebrow'),ctx.el('h2',mode==='add'?ctx.tr('添加影片','Add film'):filmId?ctx.tr('影片档案','Film dossier'):ctx.tr('馆藏与观影日记','Films & viewing diary')));
  const close=ctx.btn(ctx.tr('完成 ×','Done ×'),()=>{if(!ctx.studioBusy)ctx.dialog.close()});head.append(heading,close);
  const body=ctx.el('section',null,'ws-panel');ctx.dialog.append(head,body);ctx.show();
- const m=window.WhistlingSnowModules.collectionStudio;if(mode==='add')m.mount(body,ctx,token,{onSaved:()=>{if(ctx.dialog.open&&ctx.studioRun===token&&body.isConnected&&ctx.owner){ctx.dialog.close();ctx.toast(ctx.tr('影片已保存。','Film saved.'),'success',document.body)}}});else m.manage(body,ctx,token,filmId);
+ const m=window.WhistlingSnowModules.collectionStudio;if(mode==='add')m.mount(body,ctx,token,{onSaved:()=>{if(ctx.dialog.open&&ctx.studioRun===token&&body.isConnected&&ctx.owner){ctx.dialog.close();ctx.toast(ctx.tr('影片已保存。','Film saved.'),'success',document.body)}}});else m.manage(body,ctx,token,filmId,options);
  ctx.dialog.scrollTop=0;
 }
 return Object.freeze({makeNav,studio,openPage,openCollectionQuick});
