@@ -33,7 +33,7 @@ async function openCollectionQuick(mode='add',filmId=null){
  heading.append(ctx.el('div','COLLECTION / CINEMA','eyebrow'),ctx.el('h2',mode==='add'?ctx.tr('添加影片','Add film'):ctx.tr('馆藏与观影日记','Films & viewing diary')));
  const close=ctx.btn(ctx.tr('完成 ×','Done ×'),()=>{if(!ctx.studioBusy)ctx.dialog.close()});head.append(heading,close);
  const body=ctx.el('section',null,'ws-panel');ctx.dialog.append(head,body);ctx.show();
- const m=window.WhistlingSnowModules.collectionStudio;if(mode==='add')m.mount(body,ctx,token);else m.manage(body,ctx,token,filmId);
+ const m=window.WhistlingSnowModules.collectionStudio;if(mode==='add')m.mount(body,ctx,token,{onSaved:()=>{if(ctx.dialog.open&&ctx.studioRun===token&&body.isConnected&&ctx.owner){ctx.dialog.close();ctx.toast(ctx.tr('影片已保存。','Film saved.'),'success',document.body)}}});else m.manage(body,ctx,token,filmId);
  ctx.dialog.scrollTop=0;
 }
 return Object.freeze({makeNav,studio,openPage,openCollectionQuick});
