@@ -1,0 +1,15 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{build}=require('./create.cjs');
+const html=build({name:'<script>alert(1)</script>',description:'A & B'});
+assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
+assert.ok(html.includes('A &amp; B'));
+for(const name of ['theme.css','motion.css','feedback.css','dialog.css','feedback.js','dialog.js','footer.css','footer.js','observe.js','observe-consent.js'])assert.ok(html.includes(fs.readFileSync(path.join(__dirname,'../tools/snow-foundation',name),'utf8')));
+assert.ok(!html.includes('serviceWorker.register'));
+assert.ok(!html.includes('SnowInstall.mount'));
+assert.ok(!html.includes('<script src='));
+assert.ok(!html.includes('SnowObserve.start('));
+assert.ok(!html.includes('SnowObserveSDK'));
+assert.ok(html.includes('默认关闭'));
+assert.ok(html.includes('SnowProductFooter.mount('));
+assert.throws(()=>build({name:' '}));
+console.log('PASS starter source embedding, escaped configuration, disabled install/telemetry defaults');
