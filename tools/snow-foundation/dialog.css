@@ -1,0 +1,10 @@
+/* Snow Foundation / Dialog 03 — appearance can be overridden by product styles. */
+.sf-dialog-overlay{animation:sf-motion-fade var(--sf-motion-enter,180ms) ease-out}
+.sf-dialog-panel{animation:sf-motion-enter var(--sf-motion-enter,180ms) var(--sf-motion-ease,ease-out)}
+.sf-dialog-close:focus-visible,.sf-dialog-panel button:focus-visible{outline:2px solid var(--blue,#2457a7);outline-offset:2px}
+@media(max-width:600px) and (orientation:portrait){
+  .sf-dialog-overlay[data-presentation="sheet"]:not(:has(.cp-compare)),.sf-dialog-overlay[data-presentation="auto"]:not(:has(.cp-compare)){align-items:end;padding:0}
+  .sf-dialog-overlay[data-presentation="sheet"]>.sf-dialog-panel:not(.cp-compare),.sf-dialog-overlay[data-presentation="auto"]>.sf-dialog-panel:not(.cp-compare){width:100%;max-height:calc(100dvh - max(12px,env(safe-area-inset-top)));border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom);box-sizing:border-box}
+  .sf-dialog-panel:not(.cp-compare) .cp-close{min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){.sf-dialog-overlay,.sf-dialog-panel{animation:none!important}}
