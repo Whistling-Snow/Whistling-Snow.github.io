@@ -16,8 +16,8 @@ async function handler(req,env){
  if(!u.pathname.startsWith(PATH))return env.ASSETS.fetch(req);
  if(u.origin!==ORIGIN||req.method!=='POST'||req.headers.get('Origin')!==ORIGIN||!/^application\/json(?:\s*;|$)/i.test(req.headers.get('Content-Type')||''))return answer({error:'forbidden'},403);
  if(!['login','restore','logout'].includes(u.pathname.slice(PATH.length)))return answer({error:'not found'},404);
+ const action=u.pathname.slice(PATH.length);let stage='input';
  try{
-  const action=u.pathname.slice(PATH.length);
   const raw=await req.text();if(raw.length>4096)return answer({error:'invalid body'},400);
   let b;try{b=JSON.parse(raw)}catch{return answer({error:'invalid body'},400)}
   if(!b||typeof b!=='object'||Array.isArray(b))return answer({error:'invalid body'},400);
@@ -27,22 +27,22 @@ async function handler(req,env){
   if(action==='login'){
    if(typeof b.email!=='string'||typeof b.password!=='string'||b.email.length>254||!b.password||b.password.length>1024)return answer({error:'invalid login'},400);
    remember=b.remember===true;
-   r=await upstream('/auth/v1/token?grant_type=password',{email:b.email,password:b.password});
+   stage='password';r=await upstream('/auth/v1/token?grant_type=password',{email:b.email,password:b.password});
   }else{
    if(!old)return answer({error:'no session'},401,clearCookie());
-   remember=old.remember;r=await upstream('/auth/v1/token?grant_type=refresh_token',{refresh_token:old.token});
+   remember=old.remember;stage='refresh';r=await upstream('/auth/v1/token?grant_type=refresh_token',{refresh_token:old.token});
   }
   if(!r.ok){
    if([400,401,403].includes(r.status)){if(action==='logout')return answer({ok:true},200,clearCookie());return answer({error:action==='login'?'invalid login':'session expired'},action==='login'?400:401,clearCookie());}
-   return answer({error:'temporarily unavailable'},503);
+   return answer({error:'temporarily unavailable',stage,upstream_status:r.status},503,action==='login'?clearCookie():undefined);
   }
-  if(!usable(r.data))return answer({error:'temporarily unavailable'},503);
+  if(!usable(r.data))return answer({error:'temporarily unavailable',stage:'token_format'},503,action==='login'?clearCookie():undefined);
   const d=r.data;
   if(action==='logout'){try{await revoke(d.access_token)}catch{return answer({error:'logout unavailable'},503,cookie((remember?'p.':'s.')+d.refresh_token,remember))}return answer({ok:true},200,clearCookie());}
-  let access;try{access=await upstream('/rest/v1/rpc/little_us_access',{},d.access_token)}catch{return answer({error:'temporarily unavailable'},503,action==='restore'?cookie((remember?'p.':'s.')+d.refresh_token,remember):undefined);}
-  if(!access.ok&&access.status>=500)return answer({error:'temporarily unavailable'},503,action==='restore'?cookie((remember?'p.':'s.')+d.refresh_token,remember):undefined);
+  stage='membership';let access;try{access=await upstream('/rest/v1/rpc/little_us_access',{},d.access_token)}catch{return answer({error:'temporarily unavailable',stage:'membership'},503,action==='restore'?cookie((remember?'p.':'s.')+d.refresh_token,remember):clearCookie());}
+  if(!access.ok&&access.status>=500)return answer({error:'temporarily unavailable',stage:'membership'},503,action==='restore'?cookie((remember?'p.':'s.')+d.refresh_token,remember):clearCookie());
   if(!access.ok||access.data!==true){try{await revoke(d.access_token)}catch{}return answer({error:'not approved'},403,clearCookie());}
   return answer({access_token:d.access_token,expires_in:d.expires_in,user:{id:d.user.id}},200,cookie((remember?'p.':'s.')+d.refresh_token,remember));
- }catch{return answer({error:'temporarily unavailable'},503);}
+ }catch{return answer({error:'temporarily unavailable',stage},503,action==='login'?clearCookie():undefined);}
 }
 export default {fetch:handler};
