@@ -1,0 +1,34 @@
+name: Foundation Observe and Footer integration candidate
+on:
+  push:
+    branches: [snow-foundation-observe-footer-rc1]
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Release 07 candidate path boundary
+        run: |
+          git show 3afbb8f354dae537382b090aa95ce5ae452009fe:release/gate.cjs > "$RUNNER_TEMP/gate.cjs"
+          node -e 'require("fs").writeFileSync(process.env.RUNNER_TEMP+"/plan.json",JSON.stringify({base:"c2498050dd3dda5c49b040d13406a4641a5fa950",candidate:process.env.GITHUB_SHA,productFiles:["tools/snow-foundation/README.md","tools/snow-foundation/lab/index.html","tools/snow-foundation/lab/lab.js","tools/snow-foundation/lab/lab.css","tools/snow-foundation/lab/observe-footer.js"],candidateOnlyFiles:["starter/create.cjs","starter/create.test.cjs","starter/browser.test.cjs","starter/example.json","starter/README.md","tests/foundation-observe-footer.cjs",".github/workflows/foundation-observe-footer-rc.yml"]}))'
+          node "$RUNNER_TEMP/gate.cjs" "$RUNNER_TEMP/plan.json"
+      - name: Starter source tests and generation
+        run: |
+          node starter/create.test.cjs
+          node starter/create.cjs starter/example.json "$RUNNER_TEMP/starter.html"
+      - name: Install test browsers
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.51.1
+          npx playwright install --with-deps chromium webkit
+      - name: Lab and Starter browser acceptance
+        run: |
+          node tests/foundation-observe-footer.cjs
+          node starter/browser.test.cjs
