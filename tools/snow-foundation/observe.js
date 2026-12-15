@@ -93,6 +93,8 @@
       if(!sdk||typeof sdk.init!=='function'||typeof sdk.globalHandlersIntegration!=='function'||
         typeof sdk.makeFetchTransport!=='function')return false;
       const policy=makePolicy(config);
+      const allowed=()=>{try{return config.canSend===undefined||typeof config.canSend==='function'&&config.canSend()===true;}catch{return false;}};
+      if(!allowed())return false;
       sdk.init({
         dsn:config.dsn,release:config.release,environment:config.environment,
         defaultIntegrations:false,integrations:[sdk.globalHandlersIntegration()],
@@ -103,10 +105,10 @@
         dataCollection:{userInfo:false,cookies:false,httpHeaders:false,httpBodies:[],urlQueryParams:false,
           graphQL:{document:false,variables:false},genAI:{inputs:false,outputs:false},mcp:{inputs:false,outputs:false},
           databaseQueryData:false,queues:false,stackFrameVariables:false,frameContextLines:0},
-        beforeSend:policy.event,
+        beforeSend:raw=>allowed()?policy.event(raw):null,
         transport:opts=>guardTransport(policy,sdk.makeFetchTransport({...opts,
           headers:{},fetchOptions:{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',keepalive:false}
-        }),()=>typeof navigator==='undefined'||navigator.onLine!==false)
+        }),()=>allowed()&&(typeof navigator==='undefined'||navigator.onLine!==false))
       });
       return true;
     }catch{return false;}
