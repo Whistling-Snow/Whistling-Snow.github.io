@@ -1,0 +1,9 @@
+/* Snow Foundation / Feedback 02 + restrained Motion */
+.sf-feedback{position:fixed;z-index:100;bottom:max(20px,calc(env(safe-area-inset-bottom) + 8px));left:50%;transform:translateX(-50%);width:max-content;max-width:min(480px,calc(100% - 28px));display:flex;align-items:center;gap:12px;padding:10px 12px 10px 14px;border-radius:12px;background:var(--sf-feedback-info,#25374b);color:#fff;box-shadow:0 8px 24px #20304733;font:inherit;font-size:13px;line-height:1.5;animation:sf-feedback-in 180ms cubic-bezier(.2,.7,.3,1);box-sizing:border-box}
+.sf-feedback[data-kind="success"]{background:var(--sf-feedback-success,#243b35)}.sf-feedback[data-kind="warning"]{background:var(--sf-feedback-warning,#725519)}.sf-feedback[data-kind="error"]{background:var(--sf-feedback-error,#813d42)}
+.sf-feedback-message{display:flex;align-items:center;gap:9px;min-width:0;overflow-wrap:anywhere}.sf-feedback-mark{flex:none;width:20px;height:20px;display:grid;place-items:center;border-radius:50%;background:#ffffff20;font-weight:700}
+.sf-feedback .sf-feedback-close{flex:none;min-width:40px;min-height:40px;padding:0;background:transparent;border:0;color:inherit;font:inherit;font-size:20px;cursor:pointer;border-radius:6px}
+.sf-feedback-close:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+@keyframes sf-feedback-in{from{opacity:0;transform:translate(-50%,6px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(prefers-reduced-motion:reduce){.sf-feedback{animation:none!important}}
+@media print{.sf-feedback{display:none!important}}
