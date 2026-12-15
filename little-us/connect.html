@@ -29,7 +29,7 @@ function render(){for(const p of ['bear','rabbit']){let key=current[p];$('#'+p+'
 const API_ORIGIN='https://skepaifceruujntcagoa.supabase.co';
 const PUBLIC_KEY="sb_publishable_Jks0e2W5YDA9eGlS6zbybQ_Jtcf9qFr";
 function createTransport(fetcher,clock=()=>Date.now()){
- let session=null;
+ let session=null,sessionEpoch=0;
  async function request(path,{method='GET',body,token}={}){
   const headers={apikey:PUBLIC_KEY,'Accept':'application/json'};
   if(token)headers.Authorization='Bearer '+token;
@@ -41,8 +41,9 @@ function createTransport(fetcher,clock=()=>Date.now()){
   return data;
  }
  async function login(email,password){
+  const gen=++sessionEpoch;
   const result=await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password}});
-  if(!result?.access_token||!result?.user?.id)throw Error('missing session');
+  if(gen!==sessionEpoch||!result?.access_token||!result?.user?.id)throw Error('missing or canceled session');
   session={token:result.access_token,id:result.user.id,until:clock()+Math.max(0,Number(result.expires_in)||0)*1000};
   return session.id;
  }
@@ -51,12 +52,12 @@ function createTransport(fetcher,clock=()=>Date.now()){
   if(!active()){session=null;const e=Error('session expired');e.status=401;throw e}
   try{return await request(path,{...options,token:session.token})}catch(e){if(e.status===401)session=null;throw e}
  }
- async function logout(){const token=session?.token;session=null;if(token){await request('/auth/v1/logout?scope=local',{method:'POST',token})}}
- return {login,active,uid:()=>active()?session.id:null,logout,clear:()=>{session=null},rpc:(name,args={})=>authorized('/rest/v1/rpc/little_us_'+name,{method:'POST',body:args}),read:(table,query)=>authorized('/rest/v1/little_us_'+table+'?'+query)};
+ async function logout(){const token=session?.token;session=null;sessionEpoch++;if(token){await request('/auth/v1/logout?scope=local',{method:'POST',token})}}
+ return {login,active,uid:()=>active()?session.id:null,logout,clear:()=>{session=null;sessionEpoch++},rpc:(name,args={})=>authorized('/rest/v1/rpc/little_us_'+name,{method:'POST',body:args}),read:(table,query)=>authorized('/rest/v1/little_us_'+table+'?'+query)};
 }
 const transport=createTransport(window.fetch.bind(window));
 const signals={heart:'想你啦',hug:'送来一个抱抱',letter:'今天也喜欢你'};
-let pair=null,invite='',busy=false,polling=false,online=false,epoch=0,seenSignals=new Set(),initialSignals=true;
+let pair=null,invite='',busy=false,polling=false,online=false,epoch=0,seenSignals=new Set(),initialSignals=true,pollTask=null;
 const stateDialog=$('#state-dialog'),connectDialog=$('#connection-dialog');
 function message(t){$('#connect-result').textContent=t;}
 function clearView(){pair=null;invite='';online=false;current={bear:'unknown',rabbit:'unknown'};updated={bear:'未共享',rabbit:'未共享'};events=[];seenSignals.clear();initialSignals=true;render();}
@@ -76,7 +77,8 @@ function updateControls(){
 }
 function renderConnected(){render();updateControls();}
 function fmtTime(value){const d=new Date(value);return Number.isFinite(d.getTime())?d.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}):'时间未知'}
-async function sync(){
+function sync(){if(pollTask)return pollTask;if(!transport.active())return Promise.resolve();pollTask=syncNow().finally(()=>{pollTask=null});return pollTask;}
+async function syncNow(){
  if(polling||!transport.active())return;
  polling=true;const gen=epoch,uid=transport.uid();
  try{
@@ -108,8 +110,8 @@ async function sync(){
  finally{polling=false;}
 }
 async function operation(fn,ok){
- if(busy)return;busy=true;updateControls();message('');
- try{await fn();message(ok);toast(ok)}
+ if(busy)return;busy=true;epoch++;updateControls();message('');
+ try{if(pollTask)await pollTask;await fn();message(ok);toast(ok)}
  catch(e){if(!transport.active()){epoch++;clearView();}message('操作未完成，请检查账号、邀请码或网络后重试。');toast('操作未完成')}
  finally{busy=false;await sync();renderConnected();}
 }
@@ -124,8 +126,9 @@ $('#clear-status').onclick=()=>operation(()=>transport.rpc('set_status',{new_sta
 $('#leave-pair').onclick=()=>{if(!confirm('解除配对将删除这个测试空间内双方的共享状态和互动记录，确定继续？'))return;operation(async()=>{await transport.rpc('leave_pair');epoch++;clearView();},'已解除测试配对');};
 $('#logout').onclick=()=>operation(async()=>{epoch++;clearView();await transport.logout();},'已退出测试账号');
 $('#close-connect').onclick=()=>connectDialog.close();
-window.addEventListener('pagehide',()=>{epoch++;transport.clear();clearView()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+window.addEventListener('pagehide',()=>{epoch++;transport.clear();$('#test-password').value='';$('#test-email').value='';$('#join-code').value='';clearView();updateControls();});
+window.addEventListener('pageshow',e=>{if(e.persisted){epoch++;transport.clear();clearView();updateControls();message('请重新登录测试账号。');}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy)sync()});
 setInterval(()=>{if(!document.hidden&&!busy){if(!transport.active()){if(online||pair){epoch++;clearView();renderConnected()}}else sync()}},5000);
 
 for(const [k,msg,label] of [['heart','想你啦','想你啦'],['hug','送来一个抱抱','抱抱'],['letter','今天也喜欢你','小纸条']]){let b=document.createElement('button');b.className='action';b.innerHTML=ico(k)+label;b.onclick=()=>send(k,msg);$('#quick').append(b);}
