@@ -1,0 +1,16 @@
+/* Snow Foundation / Product Footer — compact, content supplied by product. */
+.sf-product-footer{display:flex;align-items:center;justify-content:space-between;gap:4px 18px;flex-wrap:wrap;color:var(--sf-color-muted,#667085);font-size:12px;line-height:1.5}
+.sf-product-footer .sf-footer-meta{margin:0;white-space:normal}
+.sf-product-footer .sf-footer-actions{display:flex;align-items:center;gap:2px 14px;flex-wrap:wrap}
+.sf-product-footer .sf-footer-link{border:0;background:transparent;padding:5px 0;min-height:28px;font:inherit;color:inherit;text-decoration:none;white-space:nowrap;cursor:pointer}
+.sf-product-footer .sf-footer-link:hover,.sf-product-footer .sf-footer-link:focus-visible{color:var(--sf-color-accent,#245ca8);text-decoration:underline;text-underline-offset:3px}
+.sf-product-footer .sf-footer-link:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.sf-footer-panel{display:grid;gap:12px;min-width:0;line-height:1.6}
+.sf-footer-panel h3{font-size:14px;margin:0;color:var(--sf-color-text,#182438)}
+.sf-footer-panel section{display:grid;gap:8px;min-width:0}
+.sf-footer-panel section+section{padding-top:12px;border-top:1px solid var(--sf-color-line,#e0e5ed)}
+.sf-footer-panel label{display:flex;align-items:center;gap:8px;min-height:36px;cursor:pointer}
+.sf-footer-panel label input{width:16px;height:16px;flex:none;accent-color:var(--sf-color-accent,#245ca8)}
+.sf-footer-panel [role=status]{font-size:12px;color:var(--sf-color-muted,#667085)}
+@media(max-width:760px){.sf-product-footer{display:grid;gap:4px;font-size:12px}.sf-product-footer .sf-footer-actions{gap:2px 16px}.sf-product-footer .sf-footer-link{min-height:36px}}
+@media print{.sf-product-footer{display:none!important}}
