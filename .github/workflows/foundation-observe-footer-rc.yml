@@ -32,3 +32,10 @@ jobs:
         run: |
           node tests/foundation-observe-footer.cjs
           node starter/browser.test.cjs
+      - name: Preserve Lab and Starter visual evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: foundation-observe-footer-review
+          path: foundation-review/
+          if-no-files-found: error
