@@ -22,10 +22,12 @@ jobs:
       - name: Release 07 candidate boundary
         run: |
           git show 3afbb8f354dae537382b090aa95ce5ae452009fe:release/gate.cjs > "$RUNNER_TEMP/snow-release-gate.cjs"
-          node -e 'const fs=require("node:fs");fs.writeFileSync(process.env.RUNNER_TEMP+"/snow-plan.json",JSON.stringify({base:"d74d7d6a6e46ff6f62103d55f6226b05a3e1bc90",candidate:process.env.GITHUB_SHA,productFiles:["tools/snow-foundation/observe.js","tools/snow-foundation/OBSERVE.md"],candidateOnlyFiles:["tests/observe-policy.cjs","tests/observe-sdk.cjs",".github/workflows/observe-rc.yml","observe-build/chronos-config.json","observe-build/build.cjs","observe-build/README.md","observe-build/package-lock.json"]}))'
+          node -e 'const fs=require("node:fs");fs.writeFileSync(process.env.RUNNER_TEMP+"/snow-plan.json",JSON.stringify({base:"d74d7d6a6e46ff6f62103d55f6226b05a3e1bc90",candidate:process.env.GITHUB_SHA,productFiles:["tools/snow-foundation/observe.js","tools/snow-foundation/OBSERVE.md","tools/snow-foundation/observe-consent.js"],candidateOnlyFiles:["tests/observe-policy.cjs","tests/observe-sdk.cjs",".github/workflows/observe-rc.yml","observe-build/chronos-config.json","observe-build/build.cjs","observe-build/README.md","observe-build/package-lock.json","observe-build/chronos-consent.js","tests/observe-consent.cjs"]}))'
           node "$RUNNER_TEMP/snow-release-gate.cjs" "$RUNNER_TEMP/snow-plan.json"
       - name: Synthetic privacy and transport tests
-        run: node tests/observe-policy.cjs
+        run: |
+          node tests/observe-policy.cjs
+          node tests/observe-consent.cjs
       - name: Install from exact archived dependency lock
         run: |
           cp observe-build/package-lock.json package-lock.json
