@@ -1,0 +1,18 @@
+{
+  "id": "./connect.html",
+  "name": "Little Us · 连接测试",
+  "short_name": "Little Us Test",
+  "start_url": "./connect.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fbf3e6",
+  "theme_color": "#fbf3e6",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
