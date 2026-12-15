@@ -16,3 +16,59 @@
 .ws-collection .cc-layout.cc-overflow{display:block;height:auto;max-height:none}.ws-collection .cc-layout.cc-overflow .cc-stage{height:auto;aspect-ratio:2.12}.ws-collection .cc-layout.cc-overflow .cc-reel{flex-direction:row}.ws-collection .cc-layout.cc-overflow .cc-frame{display:block;flex:0 0 19%;min-width:110px}
 @media(max-width:720px){.ws-collection .cc-rooms,.ws-collection .cc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ws-collection .cc-stage{aspect-ratio:1.75}.ws-collection .cc-frame{flex-basis:32%;min-width:100px}.ws-collection .cc-caption h2{font-size:22px}.ws-collection .cc-thumb{height:54px}}
 @media(prefers-reduced-motion:reduce){.ws-collection .cc-cloth{transition:none}.ws-collection .cc-stage.changing .cc-screen{animation:none}}
+
+/* Restore the V14 room illustrations, without importing its global prototype stylesheet. */
+:root[data-ws-edition=atelier] #main>.page:has(>.ws-collection){padding-top:clamp(12px,2.4vh,28px);padding-bottom:clamp(16px,3vh,32px)}
+.ws-collection .cc-home-lead,.ws-collection .cc-screen-lead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.ws-collection .cc-home-lead .cc-title{font-size:clamp(37px,5.8vw,70px);line-height:1.05}
+.ws-collection .cc-home-lead em{font:italic .55em Georgia,serif;color:var(--cc-muted);letter-spacing:-.035em}
+.ws-collection .cc-kicker{font:10px/1.4 var(--sans,system-ui);letter-spacing:.16em;color:var(--cc-muted);text-align:right;flex-shrink:0}
+.ws-collection .cc-intro{margin:4px 0 24px;color:var(--cc-muted);font-size:15px}
+.ws-collection .cc-rooms{grid-template-columns:1.25fr 1fr 1fr;gap:clamp(14px,2vw,22px);margin:0 0 20px}
+.ws-collection .cc-room{padding:0;min-height:0;border:0;min-width:0;text-decoration:none}
+.ws-collection .cc-future{opacity:.8}
+.ws-collection .cc-room-art{position:relative;aspect-ratio:1.3;background:#273a32;overflow:hidden;display:grid;place-items:center;color:#f5ebd9;isolation:isolate}
+.ws-collection .cc-room-number{position:absolute;bottom:10px;left:12px;z-index:2;letter-spacing:.14em;font:10px/1.2 system-ui;color:inherit}
+.ws-collection .cc-room-theater{width:84%;height:79%;position:relative;overflow:hidden;background:#171916;box-shadow:0 0 0 8px #1d2b26}
+.ws-collection .cc-room-curtain{position:absolute;top:0;bottom:0;width:50%;overflow:hidden;background:repeating-linear-gradient(90deg,#223e34 0,#4b6b58 4%,#203b31 9%)}
+.ws-collection .cc-room-curtain.left{left:0;transform-origin:left}.ws-collection .cc-room-curtain.right{right:0;transform-origin:right}
+.ws-collection .cc-room-curtain canvas{display:block;width:100%;height:100%;opacity:0}.ws-collection .cc-room-curtain canvas.ready{opacity:1}
+.ws-collection .cc-room-cinema .cc-room-curtain{transition:transform .8s cubic-bezier(.42,0,.58,1)}
+@media(hover:hover){.ws-collection .cc-room-cinema:hover .cc-room-curtain{transform:scaleX(.84)}}
+.ws-collection .cc-room-cinema:focus-visible .cc-room-curtain{transform:scaleX(.84)}
+.ws-collection .cc-art-music{background:#ded7c8;color:#4c483f}
+.ws-collection .cc-art-music:before{content:'';width:62%;aspect-ratio:1;border-radius:50%;background:repeating-radial-gradient(circle,#252726 0 2px,#41433d 3px 4px);box-shadow:0 3px 14px #4f47364a}
+.ws-collection .cc-art-music:after{content:'';width:17%;aspect-ratio:1;border-radius:50%;position:absolute;background:#ae8e6c;box-shadow:inset 0 0 0 1px #7c674c}
+.ws-collection .cc-art-library{background:#e3ddd0;color:#52483c}
+.ws-collection .cc-art-library:before{content:'';width:75%;height:66%;background:linear-gradient(90deg,#586d5a 0 16%,#ded4b9 16% 31%,#98745a 31% 43%,#b7a68d 43% 57%,#465d63 57% 71%,#c1ad81 71% 84%,#825f53 84%);border-bottom:8px solid #8c765e}
+.ws-collection .cc-room-label,.ws-collection .cc-other{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--cc-rule)}
+.ws-collection .cc-room-label h2{font-size:26px;line-height:1.2;margin-bottom:4px}
+.ws-collection .cc-room-label p{font-size:12px}
+.ws-collection .cc-room-arrow{font-size:22px;color:var(--accent);flex-shrink:0}
+.ws-collection .cc-other{text-decoration:none;min-height:55px;max-width:100%}
+.ws-collection .cc-other h2{font:20px var(--serif,Georgia,serif)}
+.ws-collection .cc-screen-lead .cc-title{font-size:clamp(32px,3.7vw,53px)}
+.ws-collection .cc-start{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:5;padding:12px 22px;background:#17221cad;color:#fff;border:1px solid #fff8}
+.ws-collection .cc-reel{padding:13px 8px;scroll-snap-type:x proximity}
+.ws-collection .cc-frame{position:relative;scroll-snap-align:center}
+.ws-collection .cc-frame:before,.ws-collection .cc-frame:after{content:'';position:absolute;left:4px;right:4px;height:4px;background:repeating-linear-gradient(90deg,#c1c2b3 0 7px,transparent 7px 14px);pointer-events:none}
+.ws-collection .cc-frame:before{top:-9px}.ws-collection .cc-frame:after{bottom:-9px}
+.ws-collection .cc-thumb,.ws-collection .cc-cover{position:relative}
+.ws-collection .cc-thumb img,.ws-collection .cc-cover img{position:absolute;inset:0;width:100%;height:100%;z-index:1;background:#252923}
+.ws-collection .cc-cover img{background:var(--soft)}
+.ws-collection .cc-thumb-fallback,.ws-collection .cc-cover-fallback{padding:5px;text-align:center}
+@media(min-width:760px) and (min-height:600px) and (max-height:980px) and (min-aspect-ratio:11/10){
+ .ws-collection .cc-reel{padding:7px 12px;scroll-snap-type:y proximity}
+ .ws-collection .cc-frame:before,.ws-collection .cc-frame:after{top:3px;bottom:3px;width:4px;height:auto;left:-9px;right:auto;background:repeating-linear-gradient(0deg,#c1c2b3 0 7px,transparent 7px 14px)}
+ .ws-collection .cc-frame:after{left:auto;right:-9px}
+}
+.ws-collection .cc-layout.cc-overflow .cc-frame:before,.ws-collection .cc-layout.cc-overflow .cc-frame:after{display:none}
+@media(max-width:720px){
+ .ws-collection .cc-rooms{grid-template-columns:1fr 1fr;gap:14px}
+ .ws-collection .cc-room-cinema{grid-column:1/-1}
+ .ws-collection .cc-room-cinema .cc-room-art{aspect-ratio:1.85}
+ .ws-collection .cc-room-label h2{font-size:21px}
+ .ws-collection .cc-home-lead .cc-kicker{display:none}
+ .ws-collection .cc-intro{margin-bottom:18px}
+}
+@media(prefers-reduced-motion:reduce){.ws-collection .cc-room-curtain{transition:none!important}}
