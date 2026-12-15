@@ -1,0 +1,2 @@
+/* Snow Foundation / Theme 05 — semantic tokens, scoped per product. */
+:root{--sf-color-text:#203047;--sf-color-muted:#718096;--sf-color-accent:#2457a7;--sf-color-line:#dce4ee;--sf-color-surface:#fff;--sf-color-canvas:#f2f5f9;--sf-color-danger:#b42318;--sf-color-control-border:#c7d2e0;--sf-font-ui:system-ui,"Microsoft YaHei",sans-serif;--sf-font-size:14px;--sf-line-height:1.5;--sf-radius-control:8px;--sf-radius-card:12px;--sf-radius-dialog:12px;--sf-feedback-info:#25374b;--sf-feedback-success:#243b35;--sf-feedback-warning:#725519;--sf-feedback-error:#813d42}
