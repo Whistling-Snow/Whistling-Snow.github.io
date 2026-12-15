@@ -3,3 +3,6 @@ Reusable no-dependency installation guidance. Embed install.css and install.js i
 
 ## Feedback 02
 See [FEEDBACK.md](FEEDBACK.md) for reusable local operation feedback and reduced-motion support.
+
+## Dialog 03 / Motion 04
+See [DIALOG.md](DIALOG.md) for dialog structure, keyboard handling and shared motion tokens.
