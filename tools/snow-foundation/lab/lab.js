@@ -1,0 +1,17 @@
+'use strict';
+const $=s=>document.querySelector(s);
+const themes={chronos:{},paper:{'--sf-color-canvas':'#f4efe6','--sf-color-surface':'#fffcf6','--sf-color-text':'#42382f','--sf-color-accent':'#80553f','--sf-color-muted':'#746456','--sf-color-line':'#e4d9ca','--sf-color-control-border':'#cdbba6','--sf-radius-card':'4px'},forest:{'--sf-color-canvas':'#e8efea','--sf-color-surface':'#f9fcf9','--sf-color-text':'#203c32','--sf-color-accent':'#356d58','--sf-color-muted':'#536b5e','--sf-color-line':'#cbdcd1','--sf-color-control-border':'#acc4b5','--sf-radius-card':'18px'}};
+const tokens=new Set(Object.values(themes).flatMap(Object.keys));
+document.querySelectorAll('[data-theme]').forEach(b=>b.addEventListener('click',()=>{for(const t of tokens)document.documentElement.style.removeProperty(t);for(const [k,v] of Object.entries(themes[b.dataset.theme]))document.documentElement.style.setProperty(k,v);document.querySelectorAll('[data-theme]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));}));
+const feedback=SnowFeedback.create({duration:4500});
+const messages={success:'示例操作已完成。',info:'这是一条普通提示。',warning:'示例提醒：请检查设置。',error:'示例错误：未执行任何真实操作。'};
+document.querySelectorAll('[data-feedback]').forEach(b=>b.addEventListener('click',()=>feedback.show(messages[b.dataset.feedback],{type:b.dataset.feedback})));
+$('#clearFeedback').addEventListener('click',()=>feedback.close());
+const env=SnowInstall.platform(navigator);$('#environment').textContent='当前环境：'+(env.embedded?'应用内浏览器':env.ios?(env.safari?'iOS Safari':'iOS 其他浏览器'):env.android?'Android':env.mobile?'移动浏览器':'桌面浏览器');
+SnowInstall.mount({id:'foundation-lab-demo',name:'时序',icon:'../../chronos-icon-192.png',url:'https://whistling-snow.github.io/tools/course-planner.html',tagline:'真实组件 · 安装指引示例',backup:'这是实验室的安装指引演示。若要安装时序，请复制网址进入正式产品，并先导出已有课表备份。',bannerHost:'installHost',menuEntry:'installMenu',footerEntry:'installFooter'});
+let active=null,origin=null,oldOverflow='';
+function close(){if(!active)return;active.overlay.remove();active=null;$('#lab').inert=false;document.body.style.overflow=oldOverflow;origin?.focus({preventScroll:true});origin=null;}
+$('#openDialog').addEventListener('click',()=>{if(active)return;origin=document.activeElement;oldOverflow=document.body.style.overflow;active=SnowDialog.create({title:'示例设置',kicker:'FOUNDATION / DIALOG',presentation:'auto',onClose:close});const l=document.createElement('label');l.textContent='示例名称（不保存）';const i=document.createElement('input');i.value='Snow';l.append(i);active.body.append(l);const b=document.createElement('button');b.type='button';b.className='primary';b.textContent='确认示例';b.addEventListener('click',()=>{close();$('#dialogStatus').textContent='示例操作完成；没有保存任何数据。';feedback.show('示例操作已确认。',{type:'success'});});active.footer.append(b);$('#dialogRoot').append(active.overlay);$('#lab').inert=true;document.body.style.overflow='hidden';active.close.focus({preventScroll:true});});
+document.addEventListener('keydown',e=>SnowDialog.handleKeys(e,active?.panel,close));
+const motion=matchMedia('(prefers-reduced-motion: reduce)');function motionStatus(){$('#motionStatus').textContent=motion.matches?'系统减弱动态效果已开启。':'系统允许动态效果。';}motionStatus();if(motion.addEventListener)motion.addEventListener('change',motionStatus);
+$('#replayMotion').addEventListener('click',()=>{const s=$('#motionStage span');s.classList.remove('sf-motion-enter');void s.offsetWidth;s.classList.add('sf-motion-enter');});
