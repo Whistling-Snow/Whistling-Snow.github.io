@@ -341,7 +341,7 @@ const {snowVisitor,snowAnimation}=modules.snowfall({el});
 
 
 
-const analytics=modules.analytics({db,owner:()=>owner,guest:()=>guestActive?guestToken:null,config:modules.config});
+const analytics=modules.analytics({db:modules.config.collectionTest?null:db,owner:()=>owner,guest:()=>guestActive?guestToken:null,config:modules.config});
 const likesDialog=el('dialog',null,'ws-dialog ws-login');document.body.append(likesDialog);
 likesDialog.addEventListener('close',()=>likesDialog.replaceChildren());
 
