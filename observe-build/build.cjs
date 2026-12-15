@@ -12,6 +12,8 @@ const expectedSDK='d046aa73fb0ad63203be28b6611293c12068c8a511cbe40d4249f333785bc
 const config=JSON.parse(fs.readFileSync(path.join(__dirname,'chronos-config.json'),'utf8'));
 const source=fs.readFileSync(path.join(root,'tools/course-planner.html'),'utf8');
 const observe=fs.readFileSync(path.join(root,'tools/snow-foundation/observe.js'),'utf8');
+const consent=fs.readFileSync(path.join(root,'tools/snow-foundation/observe-consent.js'),'utf8');
+const adapter=fs.readFileSync(path.join(__dirname,'chronos-consent.js'),'utf8');
 const script=(id,code,attr='')=>{
   assert.ok(!/<\/script/i.test(code),'Unexpected script terminator in '+id);
   return '<script id="'+id+'"'+attr+'>\n'+code+'\n</script>\n';
@@ -44,8 +46,8 @@ assert.ok(!source.includes('id="snow-observe-sdk"'),'Use original uninstrumented
    notices.push(name+' '+manifest.version+' ('+manifest.license+')\n'+files.map(f=>f+'\n'+fs.readFileSync(path.join(dir,f),'utf8')).join('\n\n'));
  }
  const license=notices.join('\n\n====================\n\n')+'\n';
- const startup='if(location.origin==="https://whistling-snow.github.io"&&location.pathname==="/tools/course-planner.html"){SnowObserve.start('+JSON.stringify(config)+',SnowObserveSDK);}';
- const head=script('snow-observe-sdk',bundle)+script('snow-foundation-observe',observe)+script('chronos-observe-config',startup)+script('snow-observe-licenses',license,' type="text/plain"');
+ const startup='ChronosObserve.mount('+JSON.stringify(config)+');';
+ const head=script('snow-observe-sdk',bundle)+script('snow-foundation-observe',observe)+script('snow-observe-consent',consent)+script('chronos-observe-adapter',adapter)+script('chronos-observe-config',startup)+script('snow-observe-licenses',license,' type="text/plain"');
  const html=source.replace('</head>',head+'</head>');
  assert.equal(html.replace(head,''),source,'Unexpected change to original product');
  fs.mkdirSync(out,{recursive:true});
