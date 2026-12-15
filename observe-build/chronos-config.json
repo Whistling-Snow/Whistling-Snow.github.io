@@ -1,0 +1,10 @@
+{
+  "enabled": false,
+  "dsn": "",
+  "product": "chronos",
+  "release": "chronos@observe-rc1",
+  "environment": "production",
+  "files": [
+    "https://whistling-snow.github.io/tools/course-planner.html"
+  ]
+}
