@@ -1,0 +1,17 @@
+{
+  "base": "0c494c0a0a7546e76da28d6f14a9fe9fb4ec4f3f",
+  "candidate": "0fc88c0a90ba755fa93968f268cdc8b7cc35fd1b",
+  "release": "d55409765612bb52fcad7eb148ce9fb69215b87f",
+  "productFiles": [
+    "tools/course-planner.html",
+    "tools/snow-foundation/DIALOG.md",
+    "tools/snow-foundation/README.md",
+    "tools/snow-foundation/dialog.css",
+    "tools/snow-foundation/dialog.js",
+    "tools/snow-foundation/motion.css"
+  ],
+  "candidateOnlyFiles": [
+    ".github/workflows/chronos-dialog-rc.yml",
+    "tests/chronos-dialog.cjs"
+  ]
+}

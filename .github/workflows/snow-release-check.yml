@@ -1,0 +1,22 @@
+name: Snow Foundation Release 07 gate acceptance
+on:
+  push:
+    branches: [snow-foundation-release-v1]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify known production release and negative cases
+        run: node release/gate.test.cjs
+      - name: Print immutable release evidence
+        run: node release/gate.cjs release/fixtures/chronos-dialog.json
