@@ -59,7 +59,7 @@ const {verify,checkSession,authBusy,openStudio,loginScreen,signOut,rememberGuest
  get updateOwnerLink(){return updateOwnerLink},
  get viewMode(){return viewMode},set viewMode(value){if(viewMode!==value){comments?.clear();privateLetters?.clear();privateBadge?.clear();}viewMode=value}
 }));
-const {makeNav,studio,openPage}=modules.studio(Object.freeze({
+const {makeNav,studio,openPage,openCollectionQuick}=modules.studio(Object.freeze({
  get viewMode(){return viewMode},
  get setView(){return setView},
  get comments(){return comments},
@@ -376,6 +376,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)comments.su
 window.addEventListener('pagehide',()=>{if(modules.config.commentsEnabled){comments.clear();closePostDetail()}});
 setInterval(()=>comments.refresh(),30000);
 notes.sync();
+modules.collectionPublic?.connect({db,main,tr,canEdit:()=>owner&&viewMode==='owner',openQuick:openCollectionQuick});
 ensureSnowFooter();if(db){let authCheckTimer=null,authNeedsRefresh=false,seenRevision=-1;
  identity.subscribe(({id,hasSession,revision})=>{if(seenRevision!==revision){++authRun;seenRevision=revision}if(ownerUid!==id){privateLetters?.clear();privateBadge?.clear();comments?.clear();if(owner){owner=false;viewMode='owner';purgeRestricted();clearMedia();if(dialog.open)dialog.close();authNeedsRefresh=true}ownerUid=id}analytics.authChanged(hasSession);clearTimeout(authCheckTimer);const skip=authBusy();authCheckTimer=setTimeout(()=>{authCheckTimer=null;if(authNeedsRefresh){authNeedsRefresh=false;updateIdentity();refreshPublic(false)}if(!skip)void checkSession()},0)});
  refreshPublic();analytics.route();if(seenRevision<0)void checkSession()}else if(location.hash.toLowerCase()==='#journal'&&document.documentElement.dataset.wsEdition==='atelier'){void refreshPublic(false)}
