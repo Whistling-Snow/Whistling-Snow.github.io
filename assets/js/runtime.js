@@ -341,7 +341,7 @@ const {snowVisitor,snowAnimation}=modules.snowfall({el});
 
 
 
-const analytics=modules.analytics({db:modules.config.collectionTest?null:db,owner:()=>owner,guest:()=>guestActive?guestToken:null,config:modules.config});
+const analytics=modules.analytics({db,owner:()=>owner,guest:()=>guestActive?guestToken:null,config:modules.config});
 const likesDialog=el('dialog',null,'ws-dialog ws-login');document.body.append(likesDialog);
 likesDialog.addEventListener('close',()=>likesDialog.replaceChildren());
 
@@ -376,7 +376,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)comments.su
 window.addEventListener('pagehide',()=>{if(modules.config.commentsEnabled){comments.clear();closePostDetail()}});
 setInterval(()=>comments.refresh(),30000);
 notes.sync();
-modules.collectionPublic?.connect({db,main,tr,canEdit:()=>owner&&viewMode==='owner',openQuick:openCollectionQuick});
+modules.collectionPublic?.connect({db,main,tr,canEdit:()=>owner&&viewMode==='owner',guest:()=>!owner&&guestActive?guestToken:null,friendPreview:()=>owner&&viewMode==='friend',openQuick:openCollectionQuick});
 ensureSnowFooter();if(db){let authCheckTimer=null,authNeedsRefresh=false,seenRevision=-1;
  identity.subscribe(({id,hasSession,revision})=>{if(seenRevision!==revision){++authRun;seenRevision=revision}if(ownerUid!==id){privateLetters?.clear();privateBadge?.clear();comments?.clear();if(owner){owner=false;viewMode='owner';purgeRestricted();clearMedia();if(dialog.open)dialog.close();authNeedsRefresh=true}ownerUid=id}analytics.authChanged(hasSession);clearTimeout(authCheckTimer);const skip=authBusy();authCheckTimer=setTimeout(()=>{authCheckTimer=null;if(authNeedsRefresh){authNeedsRefresh=false;updateIdentity();refreshPublic(false)}if(!skip)void checkSession()},0)});
  refreshPublic();analytics.route();if(seenRevision<0)void checkSession()}else if(location.hash.toLowerCase()==='#journal'&&document.documentElement.dataset.wsEdition==='atelier'){void refreshPublic(false)}

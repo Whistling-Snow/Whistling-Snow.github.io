@@ -279,3 +279,27 @@
 .ws-collection .cc-timeline-fallback{padding:4px;overflow-wrap:anywhere;text-align:center;font-size:11px}
 .ws-collection .cc-timeline-poster img{position:absolute;inset:0}
 @media(max-width:720px){.ws-collection .cc-timeline-month:first-child::before{top:29px}}
+
+/* Official TMDB credit mark, unmodified aspect ratio and colors. */
+.cc-tmdb-credit{display:flex;gap:8px;align-items:center;flex-wrap:wrap;line-height:1.5}.cc-tmdb-credit a{display:inline-flex;align-items:center;flex-shrink:0}.cc-tmdb-credit .cc-tmdb-logo{display:block;width:76px;height:auto;max-width:100%;background:#fff;padding:4px;box-sizing:content-box}
+
+/* R17: constrain import layout and preserve complete artwork. */
+.ws-dialog.ws-collection-quick{overflow-x:hidden;box-sizing:border-box;width:min(1120px,calc(100% - 24px))}
+.cc-import-detail,.cc-import-detail>* ,.cc-import-preview>*{min-width:0;max-width:100%;box-sizing:border-box}
+.cc-preview-image{height:auto;aspect-ratio:16/9;min-height:0}
+.cc-import-poster .cc-preview-image{aspect-ratio:2/3;max-height:240px}
+.cc-preview-image img{width:100%;height:100%!important;max-height:240px;object-fit:contain!important}
+.cc-art-choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));overflow:visible;gap:6px}
+.cc-art-choice{min-width:0;max-width:100%}.cc-art-choice img{max-height:90px;object-fit:contain}
+.ws-collection .cc-timeline-entry{gap:14px;padding-block:16px;grid-template-columns:42px 72px minmax(0,1fr)}
+.ws-collection .cc-timeline-copy{position:relative;gap:4px}.ws-collection .cc-timeline-film{font-size:21px;min-height:28px}.ws-collection .cc-diary-actions{margin-top:0;gap:10px}.ws-collection .cc-diary-actions button{min-height:28px;font-size:12px}.ws-collection .cc-note-body p:last-child{margin-bottom:0}
+@media(max-width:720px){.ws-collection .cc-timeline-entry{grid-template-columns:26px 52px minmax(0,1fr);gap:8px}.ws-dialog.ws-collection-quick{width:calc(100% - 16px)}}
+
+/* R17 final artwork and diary sizing */
+.ws-dialog.ws-collection-quick .ws-form,.ws-dialog.ws-collection-quick .ws-form>*{min-width:0;max-width:100%;box-sizing:border-box}
+.cc-import-preview{grid-template-columns:minmax(0,1fr) minmax(0,2.3fr);align-items:start}
+.cc-import-preview .cc-preview-image{height:clamp(116px,28vh,250px);aspect-ratio:auto;max-height:none}
+.cc-import-preview .cc-preview-image img{width:100%;height:100%!important;max-height:100%;object-fit:contain!important}
+.cc-art-choices{grid-template-columns:repeat(auto-fill,minmax(min(78px,100%),1fr));max-width:100%;overflow:visible}
+.cc-timeline-copy{overflow-wrap:anywhere}
+@media(max-width:480px){.cc-import-preview .cc-preview-image{height:130px}.cc-art-choices{grid-template-columns:repeat(auto-fill,minmax(58px,1fr))}}
