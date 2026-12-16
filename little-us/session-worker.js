@@ -46,4 +46,4 @@ async function handler(req,env){
   return answer({access_token:d.access_token,expires_in:d.expires_in,user:{id:d.user.id}},200,cookie((remember?'p.':'s.')+d.refresh_token,remember));
  }catch{return answer({error:'temporarily unavailable',stage},503,action==='login'?clearCookie():undefined);}
 }
-export default {fetch:handler,async scheduled(event,env){try{await runPush(env,API,KEY,ORIGIN)}catch{console.warn('Little Us notification dispatcher unavailable')}}};
+export default {fetch:handler,async scheduled(event,env){try{const t=env.LU_PUSH_DISPATCH_TOKEN;if(typeof t!=='string'||!t){console.warn('Little Us push: secret missing');return}if(!/^[0-9a-f]{64}$/.test(t)){console.warn('Little Us push: secret format invalid');return}const result=await runPush(env,API,KEY,ORIGIN);console.info('Little Us push: '+(result.initialized?'initialized':result.enabled?'dispatch completed':'disabled'))}catch{console.warn('Little Us push: dispatcher request or initialization failed')}}};
