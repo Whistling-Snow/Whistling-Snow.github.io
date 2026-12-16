@@ -48,13 +48,13 @@ function mount(host,ctx,run,{onSaved=null}={}){
   function choices(label,paths,chosen,set){const box=el('div');box.append(el('p',label,'ws-meta'));const list=el('div',null,'cc-art-choices');for(const p of [...new Set(paths.filter(Boolean))]){const b=ctx.btn('',()=>{if(saving)return;set(p);updatePreview();for(const x of list.children)x.setAttribute('aria-pressed',String(x===b))});b.type='button';b.setAttribute('aria-label',label+' '+(paths.indexOf(p)+1));b.setAttribute('aria-pressed',String(p===chosen));b.className='cc-art-choice';b.append(picture(p,'w185',''));list.append(b)}box.append(list);detail.append(box)}
   choices(tr('选择海报','Choose poster'),[f.posterPath,...(f.posters||[])],poster,p=>poster=p);
   choices(tr('选择银幕画面','Choose backdrop'),[f.backdropPath,...(f.backdrops||[])],backdrop,p=>backdrop=p);
-  const form=el('form',null,'ws-form');const rating=starField(form,ctx,importDraft.rating);const visibility=ctx.field(form,tr('可见范围','Visibility'),'select');for(const [v,label] of [['public',tr('公开','Public')],['private',tr('仅自己','Only me')],['friends',tr('好友（暂仅自己可见）','Friends (owner only for now)')]])ctx.option(visibility,v,label);visibility.value=importDraft.visibility;form.addEventListener('change',()=>{importDraft={visibility:visibility.value,rating:rating.value}});const save=el('button',tr('保存影片','Save film'),'ws-btn ws-primary');const result=el('p','','ws-status');result.setAttribute('role','status');result.hidden=true;save.type='submit';form.append(el('p',tr('已收藏影片的可见范围保持不变；不评分则保留原评分。','Re-import preserves visibility and keeps the old rating if left blank.'),'ws-meta'),save,result);detail.append(form);
+  const form=el('form',null,'ws-form');const rating=starField(form,ctx,importDraft.rating);const visibility=ctx.field(form,tr('可见范围','Visibility'),'select');for(const [v,label] of [['public',tr('公开','Public')],['private',tr('仅自己','Only me')],['friends',tr('好友（暂仅自己可见）','Friends (owner only for now)')]])ctx.option(visibility,v,label);visibility.value=importDraft.visibility;form.addEventListener('change',()=>{importDraft={visibility:visibility.value,rating:rating.value}});const viewing=el('details',null,'cc-import-viewing');viewing.open=true;viewing.append(el('summary',tr('观影记录（可选）','Viewing record (optional)')));const date=ctx.field(viewing,tr('观影日期','Viewing date'),'input',{type:'date'}),note=ctx.field(viewing,tr('短评','Short review'),'textarea',{maxlength:20000}),scope=ctx.field(viewing,tr('手记可见范围','Note visibility'),'select');for(const [v,label] of [['private',tr('仅自己','Only me')],['public',tr('公开','Public')],['friends',tr('好友（暂仅自己）','Friends (owner only for now)')]])ctx.option(scope,v,label);scope.value='private';form.append(viewing);const save=el('button',tr('保存影片','Save film'),'ws-btn ws-primary');const result=el('p','','ws-status');result.setAttribute('role','status');result.hidden=true;save.type='submit';form.append(el('p',tr('已收藏影片的可见范围保持不变；不评分则保留原评分。','Re-import preserves visibility and keeps the old rating if left blank.'),'ws-meta'),save,result);detail.append(form);
   form.onsubmit=async e=>{
    e.preventDefault();if(!active()||saving||save.disabled||selected!==f)return;
-   saving=true;ctx.studioBusy++;save.disabled=true;const ticket=revision;let saved=false;
+   saving=true;ctx.studioBusy++;save.disabled=true;const ticket=revision;let saved=false,filmSaved=false;
    result.hidden=false;result.textContent=tr('正在保存…','Saving…');
    const chosen={tmdb_id:f.id,title:f.title||f.originalTitle,original_title:f.originalTitle||'',release_year:f.year,runtime_minutes:f.runtime,directors:f.directors||[],genres:f.genres||[],overview:f.overview||'',poster_path:poster,backdrop_path:backdrop};
-   const vis=visibility.value,score=rating.value;
+   const vis=visibility.value,score=rating.value,entry={tmdb_id:f.id,viewed_on:date.value||null,note:note.value,visibility:scope.value};
    try{
     if(vis==='public'&&!await ctx.askConfirm(tr('公开收藏这部影片？','Publish this film?'),tr('新收藏会对所有访客可见；已有收藏的可见范围不变。','New marks are public; existing visibility is preserved.'),tr('确认保存','Confirm save'),false)){result.hidden=true;return}
     if(!active()||ticket!==revision||!form.isConnected)return;
@@ -62,10 +62,15 @@ function mount(host,ctx,run,{onSaved=null}={}){
     if(!active()||ticket!==revision||!form.isConnected)return;
     const {data,error}=await ctx.db.rpc('ws_collection_import_v2',{p_film:chosen,p_visibility:vis,p_rating:score});
     if(error||String(data)!==String(f.id))throw Error(tr('保存失败，请检查收藏服务。','Save failed. Check Collection service.'));
+    filmSaved=true;
+    if(entry.viewed_on||entry.note.trim()){
+     const {error:noteError}=await ctx.db.from('ws_collection_viewings').insert(entry);
+     if(noteError)throw Error(tr('影片已保存，但手记保存失败。请保留当前文字并重试。','Film saved, but note failed. Keep your text and retry.'));
+    }
     saved=true;
    }catch(err){if(active()&&ticket===revision){result.textContent=err.message;state.textContent=err.message}}
    finally{save.disabled=false;saving=false;ctx.studioBusy--}
-   if(!saved)return;
+   if(!saved){if(filmSaved)document.dispatchEvent(new Event('ws-collection-saved'));return;}
    // Finish the current dialog before rebuilding the exhibition. Do not close a newer dialog.
    try{if(active()&&ticket===revision){
     state.textContent=tr('影片已保存。','Film saved.');result.textContent=state.textContent;
