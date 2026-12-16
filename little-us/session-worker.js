@@ -1,4 +1,3 @@
-import {runPush} from './push-dispatch.mjs';
 // Same-origin session broker. Uses only the public Supabase key; never logs credentials.
 const ORIGIN='https://little-us.ckx0047.workers.dev';
 const API='https://fiqovmuvvshygsvgjfjq.supabase.co';
@@ -46,4 +45,13 @@ async function handler(req,env){
   return answer({access_token:d.access_token,expires_in:d.expires_in,user:{id:d.user.id}},200,cookie((remember?'p.':'s.')+d.refresh_token,remember));
  }catch{return answer({error:'temporarily unavailable',stage},503,action==='login'?clearCookie():undefined);}
 }
-export default {fetch:handler,async scheduled(event,env){try{const t=env.LU_PUSH_DISPATCH_TOKEN;if(typeof t!=='string'||!t){console.warn('Little Us push: secret missing');return}if(!/^[0-9a-f]{64}$/.test(t)){console.warn('Little Us push: secret format invalid');return}const result=await runPush(env,API,KEY,ORIGIN);console.info('Little Us push: '+(result.initialized?'initialized':result.enabled?'dispatch completed':'disabled'))}catch{console.warn('Little Us push: dispatcher request or initialization failed')}}};
+export default {fetch:handler,async scheduled(event,env){try{
+ const t=env.LU_PUSH_DISPATCH_TOKEN;
+ if(typeof t!=='string'||!t){console.warn('Little Us push: secret missing');return}
+ if(!/^[0-9a-f]{64}$/.test(t)){console.warn('Little Us push: secret format invalid');return}
+ // Keep the cron Worker lightweight; encryption and delivery run in the project Edge Function.
+ const r=await fetch(API+'/functions/v1/little-us-push-dispatch',{method:'POST',headers:{Authorization:'Bearer '+t,apikey:KEY,'Content-Type':'application/json'},body:'{}',redirect:'error',signal:AbortSignal.timeout(60000)});
+ if(!r.ok){console.warn('Little Us push: dispatch HTTP',r.status);return}
+ const result=await r.json();
+ console.info('Little Us push: '+(result.initialized?'initialized':result.enabled?'dispatch completed':'disabled'),{accepted:Number.isInteger(result.accepted)?result.accepted:0,failed:Number.isInteger(result.failed)?result.failed:0});
+ }catch{console.warn('Little Us push: dispatcher request failed')}}};
