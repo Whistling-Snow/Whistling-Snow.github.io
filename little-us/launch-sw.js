@@ -1,8 +1,8 @@
 /* Little Us public app shell only. No credentials, snapshots, or API traffic cached. */
-const CACHE='little-us-launch-shell-v18';
+const CACHE='little-us-launch-shell-v19';
 const root=new URL('./',self.location.href);
 const shell=new URL('launch.html',root).href;
-const assets=['launch.html','launch.webmanifest','icon.svg','apple-touch-icon.png','launch-art-v1.js','launch-v037.css','launch-v039.js'].map(x=>new URL(x,root).href);
+const assets=['launch.html','launch.webmanifest','icon.svg','apple-touch-icon.png','launch-art-v1.js','launch-v040.css','launch-v040.js'].map(x=>new URL(x,root).href);
 self.addEventListener('install',event=>{event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(assets);await self.skipWaiting()})())});
 self.addEventListener('activate',event=>{event.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('little-us-launch-shell-')&&k!==CACHE)await caches.delete(k);await self.clients.claim()})())});
 self.addEventListener('fetch',event=>{
