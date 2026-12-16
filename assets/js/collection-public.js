@@ -37,7 +37,7 @@ function connect({db,main,tr,canEdit=()=>false,openQuick=()=>{}}){
   const pending=new Set();function later(fn,ms){const id=setTimeout(()=>{pending.delete(id);if(active())fn()},ms);pending.add(id);return id}
   const end=()=>{life.abort();for(const id of pending)clearTimeout(id);pending.clear();host.replaceChildren()};
   const ownerActions=()=>{const box=el('div','cc-owner-actions');box.dataset.ccOwner='';box.hidden=!canEdit();box.append(btn(tr('＋ 添加影片','＋ Add film'),()=>{if(canEdit())void openQuick('add')},'cc-add-film'),btn(tr('馆藏管理','Manage collection'),()=>{if(canEdit())void openQuick('manage')},'cc-manage-films'));return box};
-  const credit=()=>{const p=el('p','cc-credit');p.append(link('TMDB','https://www.themoviedb.org/'),document.createTextNode(' · This product uses the TMDB API but is not endorsed or certified by TMDB.'));return p};
+  const credit=()=>{const p=el('section','cc-credit cc-tmdb-credit');p.setAttribute('aria-label',tr('资料来源','Credits'));const a=link('','https://www.themoviedb.org/'),logo=el('img','cc-tmdb-logo');logo.src='https://www.themoviedb.org/assets/v4/logos/v2/blue_long_2-9665a76b1ae401a510ec1e0ca40ddcb3b0cfe45f1d51b77a308fea0845885648.svg';logo.alt='TMDB';logo.loading='lazy';a.append(logo);p.append(a,el('span','',tr('资料来源','Credits')+' · This product uses the TMDB API but is not endorsed or certified by TMDB.'));return p};
   if(variant==='home'){
    host.classList.add('cc-landing');
    const lead=el('div','cc-home-lead'),h=el('h1','cc-title',tr('收藏','Collection.'));if(tr('zh','en')==='zh')h.append(document.createTextNode(' '),el('em','','Collection.'));
