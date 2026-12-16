@@ -257,3 +257,12 @@
  .cc-note-fields{grid-template-columns:1fr}
  .ws-collection .cc-nav nav{gap:8px;flex-wrap:wrap}
 }
+
+/* R15: a continuous, understated chronological spine. */
+.ws-collection .cc-timeline{--diary-axis:8px;--diary-indent:32px;position:relative;padding-left:var(--diary-indent)}
+.ws-collection .cc-timeline:not(:empty)::before{content:"";position:absolute;left:var(--diary-axis);top:36px;bottom:18px;width:1px;background:linear-gradient(#b69a65,#b69a6570 85%,transparent)}
+.ws-collection .cc-month-title{position:relative}
+.ws-collection .cc-month-title::before{content:"";position:absolute;left:calc(var(--diary-axis) - var(--diary-indent) - 3px);top:.45em;width:7px;height:7px;border-radius:50%;background:#b69a65}
+.ws-collection .cc-timeline-entry{position:relative}
+.ws-collection .cc-timeline-entry::before{content:"";position:absolute;left:calc(var(--diary-axis) - var(--diary-indent) - 3px);top:36px;width:7px;height:7px;box-sizing:border-box;border:1px solid #b69a65;border-radius:50%;background:var(--paper,#252923)}
+@media(max-width:720px){.ws-collection .cc-timeline{--diary-axis:4px;--diary-indent:18px}.ws-collection .cc-timeline-entry::before{top:27px}.ws-collection .cc-timeline-entry{grid-template-columns:26px 52px minmax(0,1fr);gap:8px}}
