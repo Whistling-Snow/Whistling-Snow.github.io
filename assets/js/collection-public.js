@@ -1,0 +1,139 @@
+/* Cinema: explicit owner/public catalog scope, no simulated records. */
+(()=>{'use strict';const m=window.WhistlingSnowModules;
+const routes=new Set(['collection','collection/cinema','collection/cinema/archive','collection/cinema/diary']);
+const parse=(hash,edition)=>{const p=hash.replace(/^#/,'').toLowerCase();return routes.has(p)&&(edition==='atelier'||p==='collection')?'collection':null};
+const el=(tag,cls='',text='')=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n};
+const link=(label,href,cls='')=>{const a=el('a',cls,label);a.href=href;return a};
+const btn=(label,fn,cls='')=>{const b=el('button',cls,label);b.type='button';b.addEventListener('click',fn);return b};
+const imageUrl=(p,size)=>typeof p==='string'&&/^\/[a-zA-Z0-9_-]{1,100}\.(jpg|jpeg|png|webp)$/i.test(p)?'https://image.tmdb.org/t/p/'+size+p:null;
+function image(path,size,alt='',lazy=true){const url=imageUrl(path,size);if(!url)return null;const n=el('img');n.alt=alt;n.decoding='async';n.loading=lazy?'lazy':'eager';n.referrerPolicy='no-referrer';n.src=url;n.onerror=()=>n.remove();return n}
+function title(f){return f.title||f.original_title||''}
+function meta(f){return [f.release_year,f.directors?.join(' / '),f.runtime_minutes?f.runtime_minutes+' min':''].filter(Boolean).join(' · ')}
+function rating(f){const n=el('span','cc-score');if(f.personal_rating==null){n.hidden=true;return n}const v=Number(f.personal_rating);for(let i=1;i<=5;i++){const star=el('span','cc-score-star','★');star.style.setProperty('--fill',Math.max(0,Math.min(100,(v/2-i+1)*100))+'%');star.setAttribute('aria-hidden','true');n.append(star)}n.append(el('span','cc-score-value',(v/2).toFixed(1)));n.setAttribute('aria-label',(v/2)+' / 5');return n}
+function privacy(f,tr){const n=el('span','cc-privacy');n.hidden=!f.visibility||f.visibility==='public';if(!n.hidden)n.textContent=f.visibility==='friends'?tr('◇ 好友','◇ Friends'):tr('🔒 仅自己','🔒 Private');return n}
+function noteBody(text){const box=el('div','cc-note-body');for(const block of String(text||'').replace(/\r\n/g,'\n').split(/\n\s*\n/)){if(!block.trim())continue;for(const chunk of block.split(/\n(?=#{1,2} |\> )/)){const heading=chunk.match(/^#{1,2} (.*)$/s),quote=chunk.startsWith('> ');box.append(el(heading?'h4':quote?'blockquote':'p','',heading?heading[1]:quote?chunk.replace(/^> /gm,''):chunk))}}return box}
+function makeCloth(host,signal,selector='.cc-cloth'){let color=2,dim=false,textureTimer=0;const palette=[[120,46,53],[177,147,94],[67,101,84]];const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));const TAU=2*Math.PI;
+function hash(x,y){let n=Math.imul(x+131,374761393)+Math.imul(y+719,668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295}
+function phase(u,v,side){return TAU*(8.1*u+.19*Math.sin(TAU*(1.27*u+.17*side))+.10*Math.sin(TAU*(3.12*u+.29*side))+.045*Math.sin(TAU*(5.2*u+.12*v))+.078*v*Math.sin(TAU*(1.7*u+.13*side))+.025*Math.sin(TAU*(1.1*v+u*2.1)))}
+function surface(u,v,side,t){let q=phase(u,v,side),a=(.024+.013*t)*(.86+.17*v+.13*Math.sin(TAU*(2.4*u+.12*side)));return a*(.76*Math.cos(q)+.24*Math.cos(2*q+.65)+.065*Math.cos(3*q-.2))+.007*Math.sin(TAU*(1.8*u+.22*v+.2*side));}
+
+const panels=[...host.querySelectorAll(selector)].map(panel=>{const canvas=document.createElement('canvas');canvas.width=640;canvas.height=400;panel.append(canvas);return {panel,canvas,ctx:canvas.getContext('2d'),shade:new Float32Array(640*400),glint:new Float32Array(640*400),fiber:new Int8Array(640*400),ready:false}});function paintPanel(p){const base=palette[color],lamp=dim?.56:1; p.panel.style.backgroundColor=`rgb(${base.map(v=>Math.round(v*lamp)).join(',')})`;if(!p.ready)return;const w=p.canvas.width,h=p.canvas.height,img=p.ctx.createImageData(w,h),d=img.data;for(let k=0;k<w*h;k++){const a=k*4,s=p.shade[k]*lamp,g=p.glint[k]*lamp,n=p.fiber[k];d[a]=base[0]*s+g+n;d[a+1]=base[1]*s+g*.87+n;d[a+2]=base[2]*s+g*.69+n;d[a+3]=255;}p.ctx.putImageData(img,0,0);p.canvas.classList.add('ready')}
+function draw(){panels.forEach(paintPanel)}
+// The open class already controls the animation. No per-frame draw() calls.
+
+let side=0,row=0;function prepareTexture(){if(signal.aborted)return;const deadline=performance.now()+5;do{const p=panels[side],W=p.canvas.width,H=p.canvas.height,v=(row+.5)/H;for(let i=0;i<W;i++){const u=side?1-(i+.5)/W:(i+.5)/W,x=side?.965-.465*u:.035+.465*u,k=row*W+i,h=surface(u,v,side,.2),du=(surface(u+.0006,v,side,.2)-surface(u-.0006,v,side,.2))/.0012/.465,dv=(surface(u,v+.001,side,.2)-surface(u,v-.001,side,.2))/.002/.897;let nx=-du/2.12*(side?-1:1),ny=dv,nz=1;const len=Math.hypot(nx,ny,nz);nx/=len;ny/=len;nz/=len;const dot=clamp(nx*((.5-x)*.44-.14)+ny*.36+nz*.89),cavity=clamp(.66+h/.075,.23,1),sheen=Math.pow(1-nz,1.65)*.15,soft=.48+.52*dot,vertical=.86+.14*Math.cos(v*Math.PI*.8),spill=.83+.20*Math.exp(-Math.pow((x-.5)*2.1,2)),seam=1-.27*Math.exp(-Math.pow((1-u)*W/2.4,2)),lower=1-.20*Math.exp(-Math.pow((1-v)*H/4,2));p.shade[k]=((.25+.75*soft)*(.50+.50*cavity)*vertical*spill+sheen)*(.91+.09*Math.sin(TAU*(u*2.2+v*.15+.1*side)))*seam*lower;p.glint[k]=Math.max(0,dot-.71)*22*seam*lower;p.fiber[k]=Math.round((hash(Math.floor(u*2700),Math.floor(v*1700))-.5)*7+(hash(i,row)-.5)*2)}if(++row===H){p.ready=true;paintPanel(p);row=0;side++}}while(side<panels.length&&performance.now()<deadline);if(side<panels.length)textureTimer=setTimeout(prepareTexture,0)}
+
+draw();if(panels.every(p=>p.ctx))textureTimer=setTimeout(prepareTexture,0);signal.addEventListener('abort',()=>clearTimeout(textureTimer),{once:true});return {color(n){color=n;draw()},dim(v){dim=v;draw()}}}
+function connect({db,main,tr,canEdit=()=>false,openQuick=()=>{}}){
+ let mounted=null,cleanup=null,preferred=null,suspended=false,ownerScope=!!canEdit(),screenSelection=null;
+ function syncOwner(){const now=!!canEdit();if(now!==ownerScope){ownerScope=now;preferred=null;screenSelection=null;if(mounted){cleanup?.();cleanup=mount(mounted)}}if(mounted)for(const n of mounted.querySelectorAll('[data-cc-owner]'))n.hidden=!now}function refresh(){if(suspended)return;const host=main.querySelector('[data-ws-collection]');if(host!==mounted){cleanup?.();mounted=host;cleanup=host?mount(host):null}syncOwner()}
+ const observer=new MutationObserver(refresh);observer.observe(main,{childList:true,subtree:true});document.addEventListener('ws-collection-identity',syncOwner);refresh();
+ document.addEventListener('ws-collection-saved',()=>{if(mounted&&!suspended){if(screenSelection&&mounted.dataset.wsCollection==='screen')preferred=screenSelection;cleanup?.();cleanup=mount(mounted)}});
+ window.addEventListener('pagehide',()=>{suspended=true;cleanup?.();cleanup=null;mounted=null});
+ window.addEventListener('pageshow',()=>{suspended=false;refresh()});
+ function mount(host){
+  const life=new AbortController(),signal=life.signal,active=()=>!signal.aborted&&host.isConnected&&privateView===!!canEdit();
+  const variant=host.dataset.wsCollection,privateView=ownerScope;host.classList.add('ws-collection');host.replaceChildren();
+  const pending=new Set();function later(fn,ms){const id=setTimeout(()=>{pending.delete(id);if(active())fn()},ms);pending.add(id);return id}
+  const end=()=>{life.abort();for(const id of pending)clearTimeout(id);pending.clear();host.replaceChildren()};
+  const ownerActions=()=>{const box=el('div','cc-owner-actions');box.dataset.ccOwner='';box.hidden=!canEdit();box.append(btn(tr('＋ 添加影片','＋ Add film'),()=>{if(canEdit())void openQuick('add')},'cc-add-film'),btn(tr('馆藏管理','Manage collection'),()=>{if(canEdit())void openQuick('manage')},'cc-manage-films'));return box};
+  const credit=()=>{const p=el('p','cc-credit');p.append(link('TMDB','https://www.themoviedb.org/'),document.createTextNode(' · This product uses the TMDB API but is not endorsed or certified by TMDB.'));return p};
+  if(variant==='home'){
+   host.classList.add('cc-landing');
+   const lead=el('div','cc-home-lead'),h=el('h1','cc-title',tr('收藏','Collection.'));if(tr('zh','en')==='zh')h.append(document.createTextNode(' '),el('em','','Collection.'));
+   lead.append(h,el('span','cc-kicker','THINGS WORTH KEEPING'));
+   const intro=el('p','cc-intro',tr('电影、音乐、书籍，以及那些值得留下的事物。','Films, music, books, and other things worth keeping.'));
+   const grid=el('div','cc-rooms');
+   for(const [kind,no,name,desc,url] of [
+    ['cinema','01 / CINEMA',tr('电影馆','Cinema.'),tr('私人放映厅 · 电影档案 · 观影手记','Screening room · Archive · Diary'),'#collection/cinema'],
+    ['music','02 / MUSIC',tr('音乐馆','Music.'),tr('待开放 · Coming Soon','Coming Soon'),null],
+    ['library','03 / LIBRARY',tr('藏书馆','Library.'),tr('待开放 · Coming Soon','Coming Soon'),null]
+   ]){
+    const room=url?link('',url,'cc-room cc-room-'+kind):el('section','cc-room cc-room-'+kind+' cc-future');
+    const art=el('div','cc-room-art cc-art-'+kind);art.setAttribute('aria-hidden','true');
+    if(kind==='cinema'){const theater=el('div','cc-room-theater');theater.append(el('div','cc-room-curtain left'),el('div','cc-room-curtain right'));art.append(theater);makeCloth(theater,signal,'.cc-room-curtain')}
+    art.append(el('span','cc-room-number',no));
+    const label=el('div','cc-room-label'),words=el('div');words.append(el('h2','',name),el('p','',desc));label.append(words);if(url)label.append(el('span','cc-room-arrow','↗'));room.append(art,label);grid.append(room)
+   }
+   const other=link('','#collection/other','cc-other');const words=el('div');words.append(el('h2','',tr('其他收藏','Other collections')),el('p','cc-meta',tr('保留原有收藏分类','Existing collection categories')));other.append(words,el('span','cc-room-arrow','↗'));host.append(lead,intro,ownerActions(),grid,other);return end
+  }
+  const nav=el('div','cc-nav'),navLinks=el('nav');navLinks.setAttribute('aria-label',tr('电影馆导航','Cinema navigation'));nav.append(link(tr('收藏 / 电影馆','Collection / Cinema'),'#collection'));for(const [v,label,href] of [['screen',tr('放映厅','Screening room'),'#collection/cinema'],['archive',tr('电影档案','Film archive'),'#collection/cinema/archive'],['diary',tr('观影手记','Diary'),'#collection/cinema/diary']]){const a=link(label,href);if(v===variant)a.setAttribute('aria-current','page');navLinks.append(a)}const navRight=el('div','cc-nav-right');navRight.append(navLinks,ownerActions());nav.append(navRight);host.append(nav);
+  const state=el('p','cc-status');state.setAttribute('role','status');
+  if(!db){state.textContent=tr('收藏服务暂未连接。','Collection service unavailable.');host.append(state);return end}
+  const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let query='',offset=0,rows=[],current=0,revision=0,more=false,dialog=null,detailRun=0;
+  async function read(params){const {data,error}=await db.rpc('ws_collection_catalog_v3',{...params,p_owner_view:privateView}).abortSignal(signal);if(error)throw error;return Array.isArray(data)?data:[]}
+  function showOnScreen(f){
+   if(privateView!==!!canEdit())return;
+   if(variant==='screen'&&active()){
+    const i=rows.findIndex(x=>x.tmdb_id===f.tmdb_id);
+    if(i>=0){preferred=null;choose(i);return}
+   }
+   preferred={id:f.tmdb_id,title:title(f)};
+   if(location.hash!=='#collection/cinema')location.hash='#collection/cinema';
+   else if(mounted?.dataset.wsCollection==='screen'){cleanup?.();cleanup=mount(mounted)}
+  }
+  function showDetail(f){if(privateView&&canEdit()){void openQuick('manage',f.tmdb_id,{showOnScreen:()=>showOnScreen(f)});return}dialog?.close();dialog?.remove();const d=el('dialog','cc-dialog');dialog=d;const ticket=++detailRun;const close=btn('×',()=>d.close());close.setAttribute('aria-label',tr('关闭','Close'));const top=el('div','cc-detail-top');top.append(el('span','cc-meta','FILM DOSSIER'),close);d.append(top);const cover=image(f.poster_path,'w342',title(f));if(cover){cover.classList.add('cc-poster');d.append(cover)}d.append(el('h2','',title(f)),el('p','cc-meta',meta(f)),rating(f),el('p','cc-overview',f.overview||''),btn(tr('在银幕展示','Show on screen'),()=>{d.close();showOnScreen(f)}));
+  const manageFilm=btn(tr('编辑收藏 / 记录观影','Edit film / log viewing'),()=>{if(!canEdit())return;d.close();void openQuick('manage',f.tmdb_id)},'cc-manage-films');manageFilm.dataset.ccOwner='';manageFilm.hidden=!canEdit();d.append(manageFilm);
+  const logs=el('section','cc-logs');logs.append(el('h3','',tr('公开观影记录','Public viewing notes')));d.append(logs);let logOffset=0;const load=async()=>{try{const {data,error}=await db.rpc('ws_collection_diary',{p_tmdb_id:f.tmdb_id,p_offset:logOffset,p_owner_view:false}).abortSignal(signal);if(error)throw error;if(!active()||ticket!==detailRun||!d.open)return;if(!data.length&&!logOffset)logs.append(el('p','cc-meta',tr('暂无公开日记。','No public notes.')));for(const x of data){const row=el('article');row.append(el('p','cc-meta',[x.viewed_on||tr('未注明日期','Undated'),x.legacy_rating==null?'':(Number(x.legacy_rating)/2)+' / 5'].filter(Boolean).join(' · ')));if(x.note_title)row.append(el('h4','',x.note_title));if(x.note)row.append(noteBody(x.note));else row.append(el('p','cc-meta',tr('观影记录','Viewing recorded')));logs.append(row)}if(data.length===24){const next=btn(tr('更多记录','More notes'),()=>{next.remove();logOffset+=24;void load()});logs.append(next)}}catch{if(active()&&d.open&&ticket===detailRun)logs.append(el('p','cc-meta',tr('暂时无法读取记录。','Notes unavailable.')))}};host.append(d);d.addEventListener('close',()=>{d.remove();if(dialog===d){detailRun++;dialog=null}},{once:true});d.showModal();void load()}
+  let choose=()=>{};
+  if(variant==='diary'){
+   const head=el('header','cc-diary-head'),heading=el('div');heading.append(el('span','cc-kicker','COLLECTION / 01 — DIARY'),el('h1','cc-title',tr('观影手记','Diary.')),el('p','cc-archive-sub',tr('在光影里，留下时间的痕迹。','A record of time spent in the company of films.')));head.append(heading);
+   const write=btn(tr('＋ 写观影手记','＋ Write a note'),()=>{if(active()&&canEdit())void openQuick('manage',null,{startDiary:true})},'cc-primary');write.dataset.ccOwner='';write.hidden=!privateView;head.append(write);
+   const timeline=el('div','cc-timeline'),moreBtn=btn(tr('继续阅读','Load more'),()=>void load(),'cc-diary-more');moreBtn.hidden=true;host.append(head,state,timeline,moreBtn,credit());let cursor=0,lastMonth=null,group=null,loading=false;
+   function editEntry(x){if(active()&&canEdit())void openQuick('manage',x.tmdb_id,{startDiary:true,entryId:x.id})}
+   async function film(x){try{const data=await read({p_query:x.film_title,p_offset:0,p_limit:48});if(!active())return;const f=data.find(y=>y.tmdb_id===x.tmdb_id);if(f)showDetail(f);else state.textContent=tr('影片暂不可用。','Film unavailable.')}catch{if(active())state.textContent=tr('影片读取失败。','Could not load film.')}}
+   function reader(x){if(!active())return;dialog?.close();dialog?.remove();const d=el('dialog','cc-dialog cc-diary-reader');dialog=d;const top=el('div','cc-detail-top');const close=btn(tr('关闭 ×','Close ×'),()=>d.close());top.append(el('span','cc-kicker','VIEWING NOTES'),close);d.append(top,el('p','cc-meta',x.viewed_on||tr('未注明日期','Undated')),el('h2','cc-reader-title',x.note_title||x.film_title));if(x.note_title)d.append(el('p','cc-meta',x.film_title));d.append(x.note?noteBody(x.note):el('p','cc-meta',tr('观影记录','Viewing recorded')));const actions=el('div','cc-diary-actions');actions.append(btn(tr('影片档案 ↗','Film dossier ↗'),()=>{d.close();void film(x)}));if(privateView)actions.append(btn(tr('编辑手记','Edit note'),()=>{d.close();editEntry(x)}));d.append(actions);host.append(d);d.addEventListener('close',()=>{d.remove();if(dialog===d)dialog=null},{once:true});d.showModal()}
+   function render(x){const date=x.viewed_on||'',month=date?date.slice(0,7):'undated';if(month!==lastMonth){lastMonth=month;group=el('section','cc-timeline-month'+(date?'':' cc-timeline-undated'));const label=date?(tr('zh','en')==='zh'?month.slice(0,4)+' 年 '+Number(month.slice(5))+' 月':new Intl.DateTimeFormat('en',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(month+'-01T00:00:00Z'))):tr('未注明日期','Undated');group.append(el('h2','cc-month-title',label));timeline.append(group)}
+    const card=el('article','cc-timeline-entry'),day=el('div','cc-timeline-day',date?date.slice(8,10):'—'),poster=btn('',()=>void film(x),'cc-timeline-poster');poster.setAttribute('aria-label',x.film_title);const im=image(x.poster_path,'w185',x.film_title);poster.append(el('span','cc-meta cc-timeline-fallback',x.film_title));if(im)poster.append(im);const words=el('div','cc-timeline-copy'),titleBtn=btn(x.film_title,()=>void film(x),'cc-timeline-film');words.append(titleBtn);if(x.legacy_rating!=null)words.append(rating({personal_rating:x.legacy_rating}));if(privateView)words.append(privacy({visibility:x.film_visibility==='public'?x.visibility:x.film_visibility},tr));if(x.note_title)words.append(el('h3','cc-note-title',x.note_title));const body=x.note||'',long=body.length>360||body.split('\n').length>6;if(body)words.append(noteBody(long?body.slice(0,320).trimEnd()+'…':body));else words.append(el('p','cc-meta',tr('观影记录','Viewing recorded')));const actions=el('div','cc-diary-actions');if(long)actions.append(btn(tr('阅读全文 ↗','Read full note ↗'),()=>reader(x)));if(privateView)actions.append(btn(tr('编辑','Edit'),()=>editEntry(x)));words.append(actions);card.append(day,poster,words);group.append(card)
+   }
+   async function load(){if(loading||!active())return;loading=true;moreBtn.disabled=true;state.textContent=tr('正在读取手记…','Loading diary…');try{const {data,error}=await db.rpc('ws_collection_diary',{p_owner_view:privateView,p_offset:cursor,p_limit:25}).abortSignal(signal);if(error)throw error;if(!active())return;const batch=(data||[]).slice(0,24);batch.forEach(render);cursor+=batch.length;moreBtn.textContent=tr('继续阅读','Load more');moreBtn.hidden=(data||[]).length<=24;state.textContent=cursor?'':tr('还没有观影手记。记录一次观影，就能在这里留下足迹。','No viewing notes yet. Record a viewing to begin.')}catch{if(active()){state.textContent=tr('手记读取失败，请重试。','Could not load diary.');moreBtn.textContent=tr('重试','Retry');moreBtn.hidden=false}}finally{loading=false;moreBtn.disabled=false}}
+   void load();return end;
+  }
+  if(variant==='archive'){
+   const h=el('h1','cc-title',tr('电影档案','Film archive.')),archiveHead=el('div','cc-archive-head'),form=el('form','cc-search'),input=el('input');input.type='search';input.maxLength=120;input.placeholder=tr('片名、导演、年份','Title, director, year');input.setAttribute('aria-label',input.placeholder);const submit=el('button','','Search');submit.textContent=tr('搜索','Search');submit.type='submit';
+   form.append(input,submit);const grid=el('div','cc-grid'),pages=el('div','cc-pages'),retry=btn(tr('重试','Retry'),()=>void load()),prev=btn(tr('上一页','Previous'),()=>{offset=Math.max(0,offset-24);void load()}),next=btn(tr('下一页','Next'),()=>{offset+=24;void load()});retry.hidden=true;pages.append(prev,next,retry);archiveHead.append(el('span','cc-kicker','COLLECTION / 01 — THE ARCHIVE'),h,el('p','cc-archive-sub',tr('留下那些值得回想的电影。','Films worth remembering.')));host.append(archiveHead,form,state,grid,pages,credit());prev.disabled=next.disabled=true;
+   async function load(){const ticket=++revision;state.textContent=tr('正在读取收藏…','Loading collection…');grid.replaceChildren();retry.hidden=true;prev.disabled=next.disabled=true;try{const data=await read({p_query:query,p_offset:offset,p_limit:25});if(!active()||ticket!==revision)return;rows=data.slice(0,24);more=data.length>24;state.textContent=rows.length?tr('第 '+(offset+1)+'–'+(offset+rows.length)+' 部','Films '+(offset+1)+'–'+(offset+rows.length)):tr('暂无匹配的收藏。','No matching films.');for(const f of rows){const card=btn('',()=>showDetail(f),'cc-entry'),box=el('div','cc-cover');box.append(el('span','cc-cover-fallback',title(f)));const im=image(f.poster_path,'w342',title(f));if(im)box.append(im);card.append(box,el('h3','',title(f)),el('p','cc-meta',meta(f)),rating(f),privacy(f,tr));grid.append(card)}prev.disabled=offset===0;next.disabled=!more}catch{if(active()&&ticket===revision){state.textContent=tr('收藏读取失败，请重试。','Could not load films. Try again.');retry.hidden=false;prev.disabled=offset===0}}}form.onsubmit=e=>{e.preventDefault();query=input.value.trim();offset=0;void load()};void load();return end;
+  }
+  const layout=el('div','cc-layout'),screening=el('section','cc-screening'),head=el('div','cc-screen-lead'),stage=el('div','cc-stage open'),screen=el('div','cc-screen'),fallback=el('p','cc-fallback',tr('正在读取公开收藏…','Loading public films…'));head.append(el('h1','cc-title','Cinema.'),el('span','cc-kicker','COLLECTION / 01'));screen.append(fallback);stage.append(screen,el('div','cc-cloth left'),el('div','cc-cloth right'));
+  const caption=el('div','cc-caption'),name=el('h2'),info=el('p','cc-meta'),captionHead=el('div','cc-caption-head'),scoreBox=el('div','cc-caption-score'),controls=el('div','cc-actions');let open=true,dim=false,cloth=null;
+  const start=btn('',()=>toggle.click(),'cc-start');start.setAttribute('aria-label',tr('拉开幕布','Open curtain'));start.title=tr('点击拉开幕布','Click to open curtain');start.hidden=true;stage.append(start);
+  const edges=['left','right'].map(side=>{const b=btn('',()=>{if(open)toggle.click()},'cc-curtain-edge '+side);b.setAttribute('aria-label',tr('合上幕布','Close curtain'));b.title=tr('点击合上幕布','Click to close curtain');stage.append(b);return b});const toggle=btn(tr('合上幕布','Close curtain'),()=>{open=!open;stage.classList.toggle('open',open);start.hidden=open;edges.forEach(b=>b.hidden=!open);toggle.textContent=open?tr('合上幕布','Close curtain'):tr('拉开幕布','Open curtain');toggle.setAttribute('aria-pressed',String(!open))});
+  const lamp=btn(tr('环境灯：亮','Lights: on'),()=>{dim=!dim;stage.classList.toggle('dim',dim);cloth?.dim(dim);lamp.textContent=dim?tr('环境灯：暗','Lights: dim'):tr('环境灯：亮','Lights: on');lamp.setAttribute('aria-pressed',String(dim))});
+  const colors=el('select');colors.setAttribute('aria-label',tr('幕布颜色','Curtain color'));for(const [i,n] of [tr('酒红','Burgundy'),tr('暖金','Gold'),tr('墨绿','Pine')].entries()){const o=el('option','',n);o.value=i;colors.append(o)}colors.value='2';colors.onchange=()=>cloth?.color(Number(colors.value));
+  const details=btn(tr('影片资料 ↗','Film details ↗'),()=>{if(rows[current])showDetail(rows[current])},'cc-primary');details.disabled=true;controls.append(lamp,colors,details);captionHead.append(name,scoreBox);caption.append(captionHead,info,controls);screening.append(head,stage,caption);
+  const filmbar=el('section','cc-filmbar'),fh=el('div','cc-filmhead'),reel=el('div','cc-reel'),arrows=el('div','cc-actions');const prev=btn('←',()=>choose(target-1)),next=btn('→',()=>choose(target+1)),loadMore=btn(tr('更多','More'),()=>void loadPage(rows.length>0));prev.setAttribute('aria-label',tr('上一部','Previous film'));next.setAttribute('aria-label',tr('下一部','Next film'));prev.disabled=next.disabled=loadMore.disabled=true;arrows.append(prev,next);fh.append(el('h2','',tr('胶片长廊','Contact sheet')),arrows);filmbar.append(fh,reel,loadMore,state,credit());layout.append(screening,filmbar);host.append(layout);
+  cloth=makeCloth(stage,signal);
+  let display=0,changeTimer=0,changeRevision=0,target=0;
+  function present(i){if(!rows[i])return;current=i;target=i;const f=rows[i];screenSelection={id:f.tmdb_id,title:title(f)};name.textContent=title(f);scoreBox.replaceChildren(rating(f),privacy(f,tr));info.textContent=meta(f);fallback.textContent=f.backdrop_path?tr('画面正在加载…','Loading artwork…'):tr('尚未选择横向剧照','No screening backdrop selected');details.disabled=false;const stamp=++display;const old=screen.querySelector('img');const url=imageUrl(f.backdrop_path,'w1280');fallback.hidden=false;if(old)old.remove();if(url){const im=el('img');im.alt=title(f);im.decoding='async';im.referrerPolicy='no-referrer';im.onload=()=>{if(active()&&stamp===display){fallback.hidden=true;screen.append(im)}};im.onerror=()=>{if(active()&&stamp===display)fallback.textContent=tr('剧照暂不可用','Backdrop unavailable')};im.src=url}else fallback.textContent=tr('尚未选择横向剧照','No screening backdrop selected');[...reel.children].forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));const b=reel.children[i];if(b){const a=b.getBoundingClientRect(),r=reel.getBoundingClientRect();if(a.top<r.top||a.bottom>r.bottom)reel.scrollBy({top:a.top<r.top?a.top-r.top:a.bottom-r.bottom});if(a.left<r.left||a.right>r.right)reel.scrollBy({left:a.left<r.left?a.left-r.left:a.right-r.right})}prev.disabled=rows.length<2;next.disabled=rows.length<2;}
+  choose=i=>{if(!rows.length)return;i=(i+rows.length)%rows.length;target=i;const stamp=++changeRevision;if(!open)toggle.click();clearTimeout(changeTimer);pending.delete(changeTimer);stage.classList.remove('changing');if(i===current)return;if(reduced()){present(i);return}stage.classList.add('changing');changeTimer=later(()=>{if(stamp!==changeRevision)return;present(i);later(()=>{if(stamp===changeRevision)stage.classList.remove('changing')},350)},180)};
+  function appendReel(list){for(const f of list){const i=rows.findIndex(x=>x.tmdb_id===f.tmdb_id);const b=btn('',()=>choose(i),'cc-frame'),thumb=el('div','cc-thumb');thumb.append(el('span','cc-thumb-fallback',title(f)));const im=image(f.backdrop_path,'w300','');if(im)thumb.append(im);const label=el('span','cc-label',title(f));label.append(privacy(f,tr));b.append(thumb,label);b.setAttribute('aria-pressed','false');reel.append(b)}}
+  async function loadPage(append=false){
+   loadMore.disabled=true;state.textContent=tr('正在读取…','Loading…');const ticket=++revision;
+   try{
+    const data=await read({p_query:'',p_offset:offset,p_limit:25});
+    if(!active()||ticket!==revision)return;
+    const batch=data.slice(0,24).filter(f=>!rows.some(x=>x.tmdb_id===f.tmdb_id));
+    let match=null;
+    if(!append&&preferred&&![...rows,...batch].some(x=>x.tmdb_id===preferred.id)){
+     const selected=await read({p_query:preferred.title,p_offset:0,p_limit:48});
+     if(!active()||ticket!==revision)return;
+     match=selected.find(x=>x.tmdb_id===preferred.id)||null;
+    }
+    // Commit the page only after all reads succeed, so retry never loses a reel frame.
+    if(match){rows.unshift(match);appendReel([match])}
+    rows.push(...batch);appendReel(batch);more=data.length>24;offset+=Math.min(data.length,24);
+    loadMore.textContent=tr('更多','More');loadMore.disabled=!more;loadMore.hidden=!more;
+    state.textContent=rows.length?tr('已载入 '+rows.length+' 部收藏','Loaded '+rows.length+' films'):tr('还没有电影收藏。','No films yet.');
+    if(append&&rows.length){prev.disabled=next.disabled=rows.length<2}
+    if(!append&&rows.length){const chosen=preferred?rows.findIndex(x=>x.tmdb_id===preferred.id):0;preferred=null;present(Math.max(0,chosen));if(chosen<0)state.textContent=tr('指定影片暂不可用。','Selected film unavailable.')}
+    else if(!rows.length){preferred=null;fallback.textContent=tr('收藏馆尚未开放影片。','No films have been published yet.')}
+   }catch{if(active()&&ticket===revision){state.textContent=tr('读取失败，请重试。','Load failed. Try again.');if(!rows.length)fallback.textContent=state.textContent;loadMore.textContent=tr('重试','Retry');loadMore.hidden=false;loadMore.disabled=false}}
+  }
+  let fitFrame=0;const fit=()=>{if(!active())return;const top=layout.getBoundingClientRect().top;layout.style.setProperty('--cc-top',Math.max(0,top+window.scrollY)+'px');layout.classList.remove('cc-overflow');if(screening.getBoundingClientRect().bottom>layout.getBoundingClientRect().bottom+2||stage.getBoundingClientRect().height<145)layout.classList.add('cc-overflow')};
+  const schedule=()=>{if(fitFrame)return;fitFrame=requestAnimationFrame(()=>{fitFrame=0;fit()})};const header=document.querySelector('.header');const ro=new ResizeObserver(schedule);if(header)ro.observe(header);window.addEventListener('resize',schedule,{signal});window.visualViewport?.addEventListener('resize',schedule,{signal});signal.addEventListener('abort',()=>{ro.disconnect();cancelAnimationFrame(fitFrame)},{once:true});schedule();void loadPage();return end;
+ }
+}
+m.collectionText=Object.freeze({body:noteBody});
+m.collectionPublic=Object.freeze({parse,connect});
+})();
