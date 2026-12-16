@@ -11,5 +11,10 @@
       "/api/session/*"
     ]
   },
-  "main": "session-worker.js"
+  "main": "session-worker.js",
+  "triggers": {
+    "crons": [
+      "*/2 * * * *"
+    ]
+  }
 }

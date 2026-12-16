@@ -1,0 +1,379 @@
+
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+const art={heart:'<path d="M12 21S2.5 15.7 2.5 8.9c0-5.2 6.6-6.9 9.5-2.4 2.9-4.5 9.5-2.8 9.5 2.4C21.5 15.7 12 21 12 21Z" fill="#d99aa0"/>',hug:'<path d="M3 11c0-4 2-6 5-6 2 0 3.4 1 4 2.5C12.6 6 14 5 16 5c3 0 5 2 5 6v3c0 4-3 6-6 6H9c-3 0-6-2-6-6Z" fill="#e9c2a2"/><path d="M5 12q4-1 7 3 3-4 7-3M7 9h.1M17 9h.1"/>',letter:'<rect x="2.5" y="5.5" width="19" height="14" rx="3" fill="#e9bdbb"/><path d="m4 7 8 6 8-6"/>',book:'<path d="M12 6C8 3 4 4 2.5 5.5v13c3-1.5 6-1.5 9.5 1.5 3.5-3 6.5-3 9.5-1.5v-13C20 4 16 3 12 6Z" fill="#e8d4ad"/><path d="M12 6v14M6 9l3 1M15 10l3-1"/>',bowl:'<path d="M3 11h18c-.5 6-4 9-9 9s-8.5-3-9-9Z" fill="#e7bdad"/><path d="M7 8c-1-2 1-2 0-4m5 4c-1-2 1-2 0-4m5 4c-1-2 1-2 0-4"/>',train:'<rect x="5" y="3" width="14" height="15" rx="5" fill="#cbd6c0"/><path d="M5 10h14M9 18l-3 3m9-3 3 3M9 14h.1m6 0h.1"/>',game:'<path d="M7 7h10c3 0 5 6 4 10-.5 2-2.6 2-4 .7L14 15h-4l-3 2.7c-1.4 1.3-3.5 1.3-4-.7C2 13 4 7 7 7Z" fill="#dcd1c3"/><path d="M6 11h5m-2.5-2.5v5M16 10h.1m2 3h.1"/>',tea:'<path d="M4 9h13v5a6.5 6.5 0 0 1-13 0z" fill="#d3d8bc"/><path d="M17 10h2a3 3 0 0 1 0 6h-2M8 6c-1-2 1-2 0-4m5 4c-1-2 1-2 0-4"/>',moon:'<path d="M17 3a9 9 0 1 0 4 14A10 10 0 0 1 17 3Z" fill="#eed39d"/>',phone:'<path d="M6 3 3 6c0 7 8 15 15 15l3-3-5-4-3 3c-3-1.5-4.5-3-6-6l3-3Z" fill="#cbd6c0"/>',bubble:'<circle cx="9" cy="14" r="6" fill="#e2ded1"/><circle cx="17" cy="6" r="3.5" fill="#f2d6d4"/>',window:'<path d="M4 21V11a8 8 0 0 1 16 0v10Z" fill="#e8d5bc"/><path d="M12 3v18M4 13h16"/>',home:'<path d="m2 11 10-8 10 8-2 1v9H4v-9Z" fill="#e8d5bc"/><path d="M10 21v-7h4v7"/>',paw:'<path d="M5 17c0-3 4-6 7-6s7 3 7 6-4 4-7 2c-3 2-7 1-7-2Z" fill="#dcae98"/><g fill="#dcae98"><ellipse cx="4" cy="9" rx="2" ry="3"/><ellipse cx="9" cy="5" rx="2" ry="3"/><ellipse cx="15" cy="5" rx="2" ry="3"/><ellipse cx="20" cy="9" rx="2" ry="3"/></g>'};
+const ico=k=>'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#977263" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+art[k]+'</svg>';
+const states={book:['学习中','study'],bowl:['吃饭啦','idle'],train:['在路上','idle'],game:['玩一会','idle'],tea:['休息一下','idle'],moon:['睡觉啦','sleep'],heart:['想你','idle'],phone:['可以聊天','idle'],bubble:['发发呆','idle']}, names={bear:'小熊',rabbit:'小兔'};
+states.unknown=['未共享','idle'];
+let actor='bear', current={bear:'unknown',rabbit:'unknown'}, updated={bear:'未共享',rabbit:'未共享'}, events=[],timer,plant=0;
+function now(){return new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});}
+function toast(t){clearTimeout(timer);$('#toast').textContent=t;$('#toast').hidden=false;timer=setTimeout(()=>$('#toast').hidden=true,2500);}
+function add(key,msg){events.unshift({key,msg:names[actor]+'：'+msg,time:now()+' · 本地模拟'});events=events.slice(0,12);render();}
+function animate(k){const e=document.createElement('div');e.className='float';e.innerHTML=ico(k);document.body.append(e);setTimeout(()=>e.remove(),950);}
+function send(k,msg){if(!canWrite()){openConnection();return}operation(async()=>{await transport.rpc('send_signal',{signal_kind:k});animate(k)},'已发送测试互动');}
+function render(){for(const p of ['bear','rabbit']){let key=current[p];$('#'+p+'-img').src=ASSETS[p+'-'+states[key][1]];$('#'+p+'-state').innerHTML=ico(key==='unknown'?'bubble':key)+states[key][0];$('#'+p+'-time').textContent=updated[p];$('#'+p+'-tag').textContent=p===actor?'我':'对方';}$('#switch').textContent=names[actor]+'视角 · 切换';$('#self').textContent='分享'+names[actor]+'的此刻';$('#my-state').textContent='当前：'+states[current[actor]][0];$('#my-icon').innerHTML=ico(current[actor]==='unknown'?'bubble':current[actor]);$('#state-title').textContent='分享'+names[actor]+'的此刻';$('#latest-icon').innerHTML=ico(events[0]?.key||'letter');$('#latest-text').textContent=events[0]?.msg||'小故事还在等你们开始。';$$('[data-status]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.status===current[actor])));let f=$('#feed');f.replaceChildren();if(!events.length){let li=document.createElement('li');li.textContent='小故事还在等你们开始。';f.append(li);}for(const e of events){let li=document.createElement('li'),b=document.createElement('span'),d=document.createElement('div'),t=document.createElement('time');b.className='badge';b.innerHTML=ico(e.key);d.textContent=e.msg;t.textContent=e.time;d.append(t);li.append(b,d);f.append(li);}}
+
+// Connection test: no localStorage, no telemetry, no external auth SDK.
+const API_ORIGIN='https://fiqovmuvvshygsvgjfjq.supabase.co';
+const PUBLIC_KEY="sb_publishable_W2VHsuZ0JkrtfgGppu7EwQ_0jJF6VGH";
+function createTransport(fetcher,clock=()=>Date.now(),vault=null){
+ let session=null,sessionEpoch=0,refreshTask=null,saved=null;
+ async function request(path,{method='GET',body,token}={}){
+  const headers={apikey:PUBLIC_KEY,'Accept':'application/json'};
+  if(token)headers.Authorization='Bearer '+token;
+  if(body!==undefined)headers['Content-Type']='application/json';
+  const controller=new AbortController();let timer;let response,raw;
+  try{const result=await Promise.race([(async()=>{const res=await fetcher(API_ORIGIN+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal});return {res,raw:await res.text()};})(),new Promise((_,reject)=>{timer=setTimeout(()=>{const e=Error('timeout');e.timeout=true;reject(e);controller.abort()},12000)})]);response=result.res;raw=result.raw;}finally{clearTimeout(timer);}
+  let data=null;try{data=raw?JSON.parse(raw):null}catch{}
+  if(!response.ok){const e=new Error('request failed');e.status=response.status;throw e}
+  return data;
+ }
+ async function login(email,password){
+  const gen=++sessionEpoch;
+  const result=await request('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password}});
+  if(gen!==sessionEpoch||!result?.access_token||!result?.user?.id)throw Error('missing or canceled session');
+  session={token:result.access_token,refresh:result.refresh_token||null,id:result.user.id,until:clock()+Math.max(0,Number(result.expires_in)||0)*1000};
+  return session.id;
+ }
+ function active(){return !!session&&(!!session.refresh||session.until>clock()+3000)}
+ function install(result,id,gen){if(gen!==sessionEpoch||!result?.access_token||!result?.refresh_token||result.user?.id!==id||!(Number(result.expires_in)>0))throw Error('invalid refresh');session={token:result.access_token,refresh:result.refresh_token,id,until:clock()+Number(result.expires_in)*1000};}
+ async function validateMember(){if(await request('/rest/v1/rpc/little_us_access',{method:'POST',body:{},token:session.token})!==true)throw Object.assign(Error('account not approved'),{unapproved:true,status:403});}
+ async function remember(){if(!vault||!session?.refresh)return false;const record={id:session.id,key:crypto.randomUUID(),refresh:session.refresh,until:clock()+2592000000};try{await vault.lock(()=>vault.put(record));saved=record;return true}catch{return false}}
+ async function restoreSaved(){if(!vault)throw Object.assign(Error('no saved session'),{status:401});const gen=++sessionEpoch;return vault.lock(async()=>{
+  const record=await vault.get();if(!record||typeof record.id!=='string'||typeof record.key!=='string'||typeof record.refresh!=='string'||!Number.isFinite(record.until)||record.until<=clock()){if(record)await vault.remove();throw Object.assign(Error('no saved session'),{status:401});}
+  try{const result=await request('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:record.refresh}});install(result,record.id,gen);const next={...record,refresh:session.refresh};await vault.put(next);saved=next;await validateMember();return session.id;}
+  catch(e){session=null;saved=null;if([400,401,403].includes(e.status)||e.message==='invalid refresh')await vault.remove();throw e;}
+ });}
+ async function refreshSaved(){const gen=sessionEpoch,expected=saved;return vault.lock(async()=>{
+  const record=await vault.get();if(!record||record.key!==expected.key||record.id!==expected.id||record.until<=clock()){session=null;saved=null;throw Object.assign(Error('saved session expired'),{status:401});}
+  try{const result=await request('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:record.refresh}});install(result,record.id,gen);const next={...record,refresh:session.refresh};await vault.put(next);saved=next;await validateMember();}
+  catch(e){if([400,401,403].includes(e.status)||e.message==='invalid refresh'){await vault.remove();session=null;saved=null;}throw e;}
+ });}
+ async function ensureSession(){
+  if(saved){if(saved.until<=clock()){await vault.lock(async()=>{const r=await vault.get();if(r?.key===saved?.key)await vault.remove()});session=null;saved=null;throw Object.assign(Error('saved session expired'),{status:401});}if(session&&session.until>clock()+60000)return;if(refreshTask)return refreshTask;refreshTask=refreshSaved().finally(()=>refreshTask=null);return refreshTask;}
+  if(session&&session.until>clock()+60000)return;
+  if(session&&!session.refresh&&session.until>clock()+3000)return;
+  if(!session?.refresh){session=null;const e=Error('session expired');e.status=401;throw e}
+  if(refreshTask)return refreshTask;
+  const gen=sessionEpoch,prev=session;
+  refreshTask=(async()=>{try{
+   const result=await request('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:prev.refresh}});
+   if(gen!==sessionEpoch||session!==prev)throw Error('session canceled');
+   if(!result?.access_token||!result?.refresh_token||result.user?.id!==prev.id)throw Error('invalid refresh');
+   session={token:result.access_token,refresh:result.refresh_token,id:prev.id,until:clock()+Math.max(0,Number(result.expires_in)||0)*1000};
+  }catch(e){if(gen===sessionEpoch&&session===prev&&(e.status===400||e.status===401||e.status===403||!e.status&&e.message==='invalid refresh')){session=null;}throw e}finally{refreshTask=null;}})();
+  return refreshTask;
+ }
+ async function authorized(path,options={}){
+  await ensureSession();
+  if(!session){const e=Error('session expired');e.status=401;throw e}
+  const gen=sessionEpoch;
+  try{return await request(path,{...options,token:session.token})}catch(e){if(e.status===401&&gen===sessionEpoch)session=null;throw e}
+ }
+ async function logout(){const token=session?.token;const record=saved;if(record&&vault){await vault.lock(async()=>{const current=await vault.get();if(current?.key===record.key)await vault.remove()});}session=null;saved=null;sessionEpoch++;if(token){await request('/auth/v1/logout?scope=local',{method:'POST',token})}}
+ return {login,active,remember,restoreSaved,remembered:()=>!!saved,uid:()=>active()?session.id:null,logout,clear:()=>{session=null;saved=null;sessionEpoch++},rpc:(name,args={})=>authorized('/rest/v1/rpc/little_us_'+name,{method:'POST',body:args}),read:(table,query)=>authorized('/rest/v1/little_us_'+table+'?'+query)};
+}
+const WORKER_SESSION=location.origin==='https://little-us.ckx0047.workers.dev';
+const transport=WORKER_SESSION?createHybridTransport(window.fetch.bind(window)):createTransport(window.fetch.bind(window));
+// Browser backup is deliberately opt-in, isolated to the dedicated Worker origin.
+// IndexedDB credentials are readable by same-origin scripts, unlike HttpOnly cookies.
+function createRememberVault(){
+ if(!WORKER_SESSION||!navigator.locks?.request||!globalThis.indexedDB)return null;
+ let opened=null;
+ function db(){if(!opened)opened=new Promise((resolve,reject)=>{const r=indexedDB.open('little-us-private-session',1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('session'))r.result.createObjectStore('session')};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(Error('storage unavailable'));r.onblocked=()=>reject(Error('storage blocked'));});return opened;}
+ async function act(mode,fn){const d=await db();return new Promise((resolve,reject)=>{const tx=d.transaction('session',mode),req=fn(tx.objectStore('session'));tx.oncomplete=()=>resolve(req.result);tx.onerror=tx.onabort=()=>reject(Error('storage unavailable'));});}
+ return {lock:fn=>navigator.locks.request('little-us-direct-session',fn),get:()=>act('readonly',s=>s.get('current')),put:r=>act('readwrite',s=>s.put(r,'current')),remove:()=>act('readwrite',s=>s.delete('current'))};
+}
+function createHybridTransport(fetcher){
+ const vault=createRememberVault(),direct=createTransport(fetcher,()=>Date.now(),vault),cookie=createCookieTransport(fetcher);let selected=cookie,temporary=false;
+ async function directLogin(email,password,remember){
+  selected=direct;temporary=true;
+  try{await direct.login(email,password);if(await direct.rpc('access')!==true){const e=Error('account not approved');e.unapproved=true;throw e;}if(remember&&await direct.remember())temporary=false;}
+  catch(e){direct.clear();throw e;}
+ }
+ return {
+  async login(email,password,remember){
+   direct.clear();cookie.clear();selected=cookie;temporary=false;
+   // Remove older local credential before a deliberate account switch.
+   if(vault)await vault.lock(()=>vault.remove()).catch(()=>{});
+   try{await cookie.login(email,password,remember);}
+   catch(e){if(e.status!==503)throw e;await directLogin(email,password,remember);}
+  },
+  async restore(){
+   if(vault){let record;try{record=await vault.lock(()=>vault.get())}catch{}if(record){selected=direct;temporary=false;return direct.restoreSaved();}}
+   selected=cookie;temporary=false;return cookie.restore();
+  },
+  rpc:(...a)=>selected.rpc(...a),
+  active:()=>selected.active(),uid:()=>selected.uid(),
+  temporary:()=>temporary,rememberedLocally:()=>selected===direct&&direct.remembered(),
+  async logout(){await selected.logout();temporary=false;selected=cookie;},
+  clear(){direct.clear();cookie.clear();selected=cookie;temporary=false;}
+ };
+}
+function createCookieTransport(fetcher,clock=()=>Date.now()){
+ let session=null,gen=0,pending=null;
+ async function call(url,body,token){
+  const local=url.startsWith('/api/session/');const headers={'Content-Type':'application/json','Accept':'application/json'};
+  if(!local){headers.apikey=PUBLIC_KEY;if(token)headers.Authorization='Bearer '+token;}
+  const controller=new AbortController();let timer;
+  try{
+   const r=await Promise.race([(async()=>{const res=await fetcher(local?url:API_ORIGIN+url,{method:'POST',headers,body:JSON.stringify(body||{}),credentials:local?'same-origin':'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal});return {status:res.status,ok:res.ok,data:await res.json()};})(),new Promise((_,reject)=>{timer=setTimeout(()=>{const e=Error('timeout');e.timeout=true;reject(e);controller.abort()},25000)})]);
+   if(!r.ok){const e=Error('request failed');e.status=r.status;e.unapproved=local&&r.status===403&&r.data?.error==='not approved';e.stage=local&&typeof r.data?.stage==='string'?r.data.stage:'';throw e;}return r.data;
+  }finally{clearTimeout(timer);}
+ }
+ async function sessionCall(action,body){const n=gen;const perform=()=>call('/api/session/'+action,body);const d=await (navigator.locks?.request?navigator.locks.request('little-us-cookie-session',perform):perform());if(n!==gen)throw Error('canceled');if(!d?.access_token||!d?.user?.id||!(d.expires_in>0))throw Error('invalid session');session={token:d.access_token,id:d.user.id,until:clock()+d.expires_in*1000};return session.id;}
+ async function restore(){if(pending)return pending;pending=sessionCall('restore',{}).catch(e=>{if([401,403].includes(e.status))session=null;throw e}).finally(()=>pending=null);return pending;}
+ async function login(email,password,remember){gen++;return sessionCall('login',{email,password,remember});}
+ async function rpc(name,args={}){if(!session)throw Object.assign(Error('session expired'),{status:401});if(session.until<=clock()+60000)await restore();if(!session)throw Object.assign(Error('session expired'),{status:401});try{return await call('/rest/v1/rpc/little_us_'+name,args,session.token)}catch(e){if(e.status===401)session=null;throw e;}}
+ async function logout(){const perform=()=>call('/api/session/logout',{});await(navigator.locks?.request?navigator.locks.request('little-us-cookie-session',perform):perform());session=null;gen++;}
+ return {login,restore,rpc,logout,active:()=>!!session,uid:()=>session?.id||null,clear:()=>{session=null;gen++}};
+}
+const signals={heart:'想你啦',hug:'送来一个抱抱',letter:'今天也喜欢你'};
+let pair=null,invite='',busy=false,polling=false,online=false,epoch=0,seenSignals=new Set(),initialSignals=true,pollTask=null;
+let snapshotCache=null,snapshotTag=null,deviceRows=[],deviceToken='',lastActivity=Date.now(),lastPoll=0;
+let extras=null,extrasAt=0,extrasPair=null;
+let noteEdit=null,noteFilter='open',noteDueSeen=new Set(),homeNoteDue=false;
+let pushState=null,pushReg=null,pushSub=null,pushAt=0,pushOwner=null,pushPending=false;
+const stateDialog=$('#state-dialog'),connectDialog=$('#connection-dialog');
+let activeSheet=null,lastFocus=null;
+function openSheet(sheet){if(activeSheet===sheet)return;if(activeSheet)closeSheet(activeSheet,false);lastFocus=document.activeElement;activeSheet=sheet;sheet.dataset.open='true';$('#sheet-shade').hidden=false;const first=sheet.querySelector('.sheet-close');if(first)first.focus();}
+function closeSheet(sheet,restore=true){sheet.dataset.open='false';if(location.hash==='#'+sheet.id)history.replaceState(null,'',location.pathname+location.search);if(activeSheet===sheet){activeSheet=null;$('#sheet-shade').hidden=true;if(restore&&lastFocus?.focus)lastFocus.focus();}}
+$('#sheet-shade').onclick=()=>{if(activeSheet)closeSheet(activeSheet)};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&activeSheet)closeSheet(activeSheet)});
+function message(t){$('#connect-result').textContent=t;$('#login-progress').textContent=t;}
+function clearView(){pushState=null;pushAt=0;pushOwner=null;resetNoteForm();noteFilter='open';noteDueSeen.clear();homeNoteDue=false;extras=null;extrasAt=0;extrasPair=null;pair=null;invite='';online=false;snapshotCache=null;snapshotTag=null;deviceRows=[];clearDeviceToken();current={bear:'unknown',rabbit:'unknown'};updated={bear:'未共享',rabbit:'未共享'};events=[];seenSignals.clear();initialSignals=true;renderConnected();}
+function canWrite(){return navigator.onLine!==false&&transport.active()&&!!pair?.rabbit_id&&online&&!busy}
+function updateControls(){
+ const logged=transport.active(),paired=!!pair?.rabbit_id;
+ $('#login-form').hidden=logged;$('#pair-tools').hidden=!logged;$('#connect-result').hidden=!logged;
+ $('#unpaired-tools').hidden=!!pair;$('#invite-box').hidden=!invite||paired;
+ $('#invite-code').textContent=invite;
+ $('#pair-summary').textContent=pair?(paired?'已配对 · '+names[actor]+'身份': '小熊的空间已创建，等待小兔加入。邀请码丢失时可解除后重新创建。'):'还没有配对空间。';
+ $('#clear-status').hidden=!paired;$('#leave-pair').hidden=!pair;
+ $('#connection-label').textContent=navigator.onLine===false?'离线 · 等待网络':!logged?'未登录 · 私人空间':!online?'连接未确认 · 请刷新':paired?(transport.temporary?.()?'临时登录 · 前台同步':transport.rememberedLocally?.()?'本机已记住 · 前台同步':'已配对 · 前台同步'):(transport.temporary?.()?'临时登录 · 等待配对':transport.rememberedLocally?.()?'本机已记住 · 等待配对':'等待完成配对');
+ $('#switch').textContent=logged?(paired?names[actor]+' · 设置':'连接设置'):'连接测试';
+ $('#open-state').disabled=!canWrite();$('#note').disabled=!canWrite();
+ $$('#quick button,#states button').forEach(b=>b.disabled=!canWrite());
+ $$('#connection-dialog button[type=submit],#create-pair,#refresh-pair,#clear-status,#leave-pair,#logout').forEach(b=>b.disabled=busy);
+}
+function clearDeviceToken(){deviceToken='';$('#device-config').textContent='';$('#device-config').hidden=true;$('#device-copy').hidden=true;$('#device-copy-fields').hidden=true;$('#device-try').disabled=true;$('#device-hint').textContent='先生成授权，才能发送模拟电量。';}
+function deviceRender(){for(const role of ['bear','rabbit']){const el=$('#'+role+'-device'),id=pair?.[role+'_id'],d=deviceRows.find(x=>x.user_id===id);const age=d?Date.now()-new Date(d.updated_at).getTime():Infinity;const fresh=!!d&&age>=-60000&&age<3600000;el.dataset.fresh=String(fresh);el.textContent=d&&Number.isInteger(d.battery)?(fresh?'':'上次 ') + d.battery+'%'+(fresh?(d.charging?' · 充电中':' · 未充电'):' · '+fmtTime(d.updated_at)):'电量未共享';}$('#device-tools').hidden=!pair?.rabbit_id;for(const id of ['device-enable','device-check','device-disable'])$('#'+id).disabled=!canWrite();$('#device-try').disabled=!canWrite()||!deviceToken;}
+function renderConnected(){render();updateControls();deviceRender();renderExtras();renderPush();}
+const questions=[
+ ['如果今天能一起出门，想去哪里？',['散步','看电影','吃好吃的','待在家里']],
+ ['今天最想收到哪一种小惊喜？',['一封信','一个抱抱','一首歌','一起聊天']],
+ ['下次见面最想做什么？',['拍合照','喝咖啡','吃晚饭','什么也不做']],
+ ['想和对方度过怎样的周末？',['睡个懒觉','看展','短途旅行','做顿饭']],
+ ['今天想对彼此说什么？',['辛苦啦','慢慢来','想你啦','早点休息']],
+ ['如果一起养小动物，想选？',['小猫','小狗','小兔','小熊玩偶']],
+ ['最喜欢怎样的天气？',['晴天','雨天','雪天','有风的黄昏']]
+];
+function dayIndex(d){return Math.floor(Date.parse(d+'T00:00:00Z')/86400000)}
+function dailyQuestion(d){const n=dayIndex(d);return questions[Number.isFinite(n)?((n%questions.length)+questions.length)%questions.length:0]}
+function renderExtras(){
+ const ready=canWrite()&&!!extras&&extrasPair===pair?.id;
+ const room=ready?extras.room:null;
+ $('#cat').src=ASSETS['cat-'+(room&&['idle','play','sleep'].includes(room.cat)?room.cat:'idle')];
+ $('#plant').dataset.style=String(room&&[0,1,2].includes(room.plant)?room.plant:0);
+ $('#room-caption').textContent=ready?(room?.cat==='sleep'?'小猫正在睡觉。':room?.cat==='play'?'小猫正在玩毛线球。':'小猫在家等你们。')+' 两边同步。':'完成配对并联网后一起布置小屋。';
+ for(const id of ['pet','sleepcat','decor','wakecat','since-save','since-clear','daily-clear'])$('#'+id).disabled=!ready;
+ const since=room?.since,day=extras?.day;
+ const elapsed=since&&day?dayIndex(day)-dayIndex(since):NaN;
+ $('#since-number').textContent=ready&&Number.isFinite(elapsed)&&elapsed>=0?String(elapsed+1)+' 天':'还未设置';
+ $('#since-caption').textContent=ready&&since?'从 '+since+' 开始 · 当日计为第1天':'设置你们共同的起始日期，双方都可以修改或清除。';
+ const date=$('#since-date');date.max=day||'';date.disabled=!ready;if(document.activeElement!==date&&!date.dataset.editing)date.value=ready&&since?since:'';
+ const [q,choices]=dailyQuestion(day||'2026-01-01');$('#daily-question').textContent=q;
+ const mine=ready?extras.answers.find(a=>a.user_id===transport.uid()):null;
+ const partner=ready?extras.answers.find(a=>a.user_id!==transport.uid()):null;
+ for(let i=0;i<4;i++){const b=$('#daily-'+i);b.textContent=choices[i];b.disabled=!ready;b.setAttribute('aria-pressed',String(mine?.choice===i));}
+ $('#daily-result').textContent=!ready?'配对后开启每日一问。':mine&&partner?'你：'+choices[mine.choice]+' · 对方：'+choices[partner.choice]:mine?'已回答，等对方也选择后一起揭晓。':partner?'对方已经回答，选好后一起揭晓。':'今天还没有回答。';
+ $('#daily-clear').disabled=!ready||!mine;
+ renderNotes(ready);
+}
+function resetNoteForm(){
+ noteEdit=null;$('#note-body').value='';$('#note-audience').value='both';$('#note-due').value='';$('#note-save').textContent='保存便签';$('#note-cancel').hidden=true;$('#note-compose').open=false;
+}
+function localInputDate(value){const d=new Date(value);if(!Number.isFinite(d.getTime()))return '';const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes())}
+function dueLabel(n,now=Date.now()){if(!n.due_at)return '';const t=Date.parse(n.due_at);if(!Number.isFinite(t))return '';const d=new Date(t).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});return (n.done?'原定 ':t<=now?'已到期 · ':t-now<=86400000?'即将到期 · ':'提醒于 ')+d}
+function renderNotes(ready){
+ const list=ready&&Array.isArray(extras?.notes)?extras.notes:[];
+ const enabled=ready&&Array.isArray(extras?.notes);
+ const role=pair?.rabbit_id===transport.uid()?'rabbit':'bear';
+ const myDue=list.filter(n=>!n.done&&(n.audience==='both'||n.audience===role)&&n.due_at&&Date.parse(n.due_at)<=Date.now()+86400000);
+ homeNoteDue=enabled&&myDue.length>0;
+ $('#latest-title').textContent=homeNoteDue?'记事本提醒':'今天的小故事';
+ if(homeNoteDue)$('#latest-text').textContent=myDue.length+' 条提醒 · '+myDue[0].body;
+ const due=myDue.filter(n=>Date.parse(n.due_at)<=Date.now());
+ if(enabled&&!document.hidden){for(const n of due){const k=n.id+'|'+n.due_at;if(!noteDueSeen.has(k)){noteDueSeen.add(k);toast('记事本有到期提醒');break;}}}
+ const pending=list.filter(n=>!n.done).length;
+ $('#notes-summary').textContent=enabled?pending+' 条待完成 · '+(list.length-pending)+' 条已完成'+(myDue.length?' · '+myDue.length+' 条与你有关的近期提醒':''):'配对并联网后开启记事本。';
+ for(const id of ['note-body','note-audience','note-due','note-save','note-cancel','notes-open','notes-done'])$('#'+id).disabled=!enabled;
+ $('#notes-open').setAttribute('aria-pressed',String(noteFilter==='open'));$('#notes-done').setAttribute('aria-pressed',String(noteFilter==='done'));
+ const container=$('#notes-list');container.replaceChildren();
+ if(!enabled)return;
+ const rows=list.filter(n=>n.done===(noteFilter==='done'));
+ if(!rows.length){const p=document.createElement('p');p.className='shared-caption';p.textContent=noteFilter==='done'?'完成的事情会留在这里。':'还没有待办事项。';container.append(p);return;}
+ const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;b.disabled=!enabled;return b};
+ for(const n of rows){
+  const card=document.createElement('article');card.className='notebook-item';card.dataset.done=String(n.done);
+  const body=document.createElement('p');body.className='notebook-body';body.textContent=n.body;
+  const meta=document.createElement('p');meta.className='shared-caption';meta.textContent=(n.author_id===pair.bear_id?'小熊':'小兔')+' 写给 '+(n.audience==='both'?'我们两个':names[n.audience]||'对方')+(n.due_at?' · '+dueLabel(n):'')+(n.done?' · '+(n.done_by===pair.bear_id?'小熊':n.done_by===pair.rabbit_id?'小兔':'成员')+'已完成':'');
+  const actions=document.createElement('div');actions.className='notebook-actions';
+  actions.append(button(n.done?'重新打开':'标记完成',()=>sharedAction('note_action',{p_action:n.done?'reopen':'done',p_id:n.id},n.done?'已重新打开':'已完成')));
+  if(n.author_id===transport.uid()){
+   actions.append(button('编辑',()=>{noteEdit=n.id;$('#note-compose').open=true;$('#note-body').value=n.body;$('#note-audience').value=n.audience;$('#note-due').value=n.due_at?localInputDate(n.due_at):'';$('#note-save').textContent='保存修改';$('#note-cancel').hidden=false;$('#note-body').focus();}));
+   actions.append(button('删除',()=>{if(confirm('删除这条双方可见的便签？'))sharedAction('note_action',{p_action:'delete',p_id:n.id},'已删除便签')}));
+  }
+  card.append(body,meta,actions);container.append(card);
+ }
+}
+async function syncExtras(force=false){
+ if(!pair?.rabbit_id||!transport.active())return;
+ const id=pair.id,g=epoch;
+ if(!force&&extrasPair===id&&Date.now()-extrasAt<30000)return;
+ try{const d=await transport.rpc('extras');if(g!==epoch||pair?.id!==id)return;if(!d||!Array.isArray(d.answers)||typeof d.day!=='string')throw Error('invalid extras');extras=d;extrasPair=id;extrasAt=Date.now();}catch{if(g===epoch){extras=null;extrasPair=null;}}
+}
+function sharedAction(name,args,ok){if(!canWrite()||!extras)return;operation(async()=>{await transport.rpc(name,args);extrasAt=0;},ok)}
+function pushSupported(){return WORKER_SESSION&&'Notification' in window&&'serviceWorker' in navigator&&'PushManager' in window;}
+function pushInstalled(){return !/iPhone|iPad|iPod/.test(navigator.userAgent||'')||navigator.standalone===true||window.matchMedia?.('(display-mode: standalone)').matches===true;}
+function decodePushKey(s){return Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));}
+function renderPush(){
+ const enabled=!!pair?.rabbit_id&&online&&transport.active()&&!busy&&!pushPending;
+ const usable=pushSupported()&&pushInstalled();
+ const permission=pushSupported()?Notification.permission:'unsupported';
+ $('#push-tools').hidden=!pair?.rabbit_id;
+ $('#push-status').textContent=!pushSupported()?'当前浏览器不支持 Web Push。':!pushInstalled()?'请从 iPhone 主屏幕的 Little Us 图标进入。':permission==='denied'?'系统通知权限已关闭，请在系统设置中修改。':!pushState?.ready?'后台推送服务尚未启用，可先测试系统权限。':pushState.registered?'本机已登记通知'+(pushState.last_result==='accepted'?' · 推送服务已接收':pushState.last_result==='failed'?' · 最近发送失败':''):'本机通知未开启';
+ $('#push-enable').disabled=!enabled||!usable||!pushState?.ready||!pushReg||permission==='denied';
+ $('#push-test').disabled=!enabled||!pushState?.registered||permission!=='granted';
+ $('#push-local-test').disabled=!enabled||!usable||!pushReg||permission==='denied';
+ $('#push-disable').disabled=!enabled||!usable||!pushReg;
+ $('#push-disable-all').disabled=!enabled;
+ for(const id of ['push-reminders','push-interactions'])$('#'+id).disabled=!enabled||!usable||!pushState?.ready;
+}
+async function syncPush(force=false){
+ if(!pushSupported()||!pushInstalled()||!pair?.rabbit_id||!transport.active())return;
+ const uid=transport.uid(),g=epoch;if(!force&&pushOwner===uid&&Date.now()-pushAt<120000)return;
+ try{pushReg=await navigator.serviceWorker.getRegistration('./');if(!pushReg?.active)return;pushSub=await pushReg.pushManager.getSubscription();const s=await transport.rpc('push_settings',{p_endpoint:pushSub?.endpoint||null});if(g!==epoch||uid!==transport.uid())return;
+ if(!s||typeof s.ready!=='boolean')throw Error('invalid status');if(pushOwner!==uid){$('#push-reminders').checked=s.reminders!==false;$('#push-interactions').checked=s.interactions===true;}pushState=s;pushOwner=uid;pushAt=Date.now();
+ }catch{if(g===epoch)pushState=null;}
+}
+async function revokeLocalPush(all=false){
+ if(!WORKER_SESSION)return;
+ const reg=await navigator.serviceWorker?.getRegistration('./');const sub=await reg?.pushManager?.getSubscription();
+ if(all)await transport.rpc('push_action',{p_action:'disable_all'});
+ else if(sub)await transport.rpc('push_action',{p_action:'disable',p_endpoint:sub.endpoint});
+ if(sub)await sub.unsubscribe();pushState=null;pushSub=null;pushAt=0;
+}
+$('#push-enable').onclick=async()=>{
+ if(!canWrite()||!pushReg||!pushState?.ready||pushPending)return;
+ if(!$('#push-reminders').checked&&!$('#push-interactions').checked){toast('请至少选择一种通知');return;}
+ pushPending=true;
+ try{const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();if(permission!=='granted'){toast('未开启系统通知');return;}
+ const uid=transport.uid();if(!uid||!pair?.rabbit_id)throw Error('session changed');
+ let sub=await pushReg.pushManager.getSubscription();const existing=sub?.options?.applicationServerKey;
+ const serverKey=decodePushKey(pushState.public_key);
+ if(sub&&existing&&Array.from(new Uint8Array(existing)).join(',')!==Array.from(serverKey).join(',')){await transport.rpc('push_action',{p_action:'disable',p_endpoint:sub.endpoint});await sub.unsubscribe();sub=null;}
+ if(!sub)sub=await pushReg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:serverKey});
+ const data=sub.toJSON();if(!data.keys?.p256dh||!data.keys?.auth||transport.uid()!==uid)throw Error('invalid subscription');
+ try{await transport.rpc('push_action',{p_action:'enable',p_endpoint:sub.endpoint,p_p256dh:data.keys.p256dh.replace(/=+$/,''),p_auth:data.keys.auth.replace(/=+$/,''),p_reminders:$('#push-reminders').checked,p_interactions:$('#push-interactions').checked});}
+ catch(e){await sub.unsubscribe().catch(()=>{});throw e;}
+ pushSub=sub;pushAt=0;await syncPush(true);toast('本机通知已登记，请发送测试通知');
+ }catch{toast('通知开启失败，请检查系统权限与网络');}finally{pushPending=false;renderPush();}
+};
+$('#push-local-test').onclick=async()=>{if(!canWrite()||!pushReg||pushPending)return;pushPending=true;try{const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();if(permission!=='granted'){toast('系统通知未授权');return;}await pushReg.showNotification('Little Us',{body:'这是一条本机测试通知，不代表后台推送已经连接。',tag:'lu-local-test',data:{tab:'moment'}});toast('已请求系统显示本机测试通知');}catch{toast('系统通知测试失败');}finally{pushPending=false;renderPush()}};
+$('#push-test').onclick=()=>{if(!canWrite()||!pushSub||!pushState?.registered)return;operation(async()=>{if(!await transport.rpc('push_action',{p_action:'test',p_endpoint:pushSub.endpoint}))throw Error('test throttled');pushAt=0;},'已提交后台测试请求 · 请锁屏检查')};
+$('#push-disable').onclick=()=>{if(!canWrite())return;operation(async()=>{await revokeLocalPush();},'已关闭本机通知')};
+$('#push-disable-all').onclick=()=>{if(!canWrite()||!confirm('关闭你账号的全部设备通知？不会影响对方。'))return;operation(async()=>{await revokeLocalPush(true);},'已关闭我的全部设备通知')};
+function openNotificationTab(tab){if(tab!=='moment'&&tab!=='notebook')return;const b=$('[data-tab=moment]');if(b){b.click();if(tab==='notebook')$('#notebook').scrollIntoView({block:'start'});}}
+navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.type==='lu-open')openNotificationTab(e.data.tab)});
+function fmtTime(value){const d=new Date(value);return Number.isFinite(d.getTime())?d.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}):'时间未知'}
+function sync(){if(pollTask)return pollTask;if(!transport.active())return Promise.resolve();pollTask=syncNow().finally(()=>{pollTask=null});return pollTask;}
+async function syncNow(){
+ if(polling||!transport.active()||navigator.onLine===false)return;
+ polling=true;const gen=epoch,uid=transport.uid();
+ try{
+  lastPoll=Date.now();
+  const result=await transport.rpc('snapshot',{p_etag:snapshotTag});
+  if(gen!==epoch||transport.uid()!==uid)return;
+  if(!result||typeof result.etag!=='string')throw Error('invalid snapshot');
+  const changed=!result.unchanged;
+  if(changed){snapshotCache=result.data;snapshotTag=result.etag;lastActivity=Date.now();}
+  if(!snapshotCache)throw Error('missing snapshot');
+  const next=snapshotCache.pair||null;
+  if(next&&next.bear_id!==uid&&next.rabbit_id!==uid)throw Error('invalid membership');
+  if(next?.id!==pair?.id){resetNoteForm();noteFilter='open';noteDueSeen.clear();homeNoteDue=false;extras=null;extrasPair=null;extrasAt=0;seenSignals.clear();initialSignals=true;if(pair){invite='';clearDeviceToken();}}
+  let statusRows=next?.rabbit_id?snapshotCache.statuses:[],signalRows=next?.rabbit_id?snapshotCache.signals:[];
+  deviceRows=next?.rabbit_id?snapshotCache.devices:[];
+  if(!Array.isArray(statusRows)||!Array.isArray(signalRows)||!Array.isArray(deviceRows))throw Error('invalid snapshot rows');
+  if(!next?.rabbit_id)clearDeviceToken();
+  if(gen!==epoch||transport.uid()!==uid)return;
+  pair=next;online=true;actor=pair?.rabbit_id===uid?'rabbit':'bear';
+  current={bear:'unknown',rabbit:'unknown'};updated={bear:'未共享或已过期',rabbit:'未共享或已过期'};
+  if(pair?.rabbit_id)for(const row of statusRows){
+   const role=row.user_id===pair.bear_id?'bear':row.user_id===pair.rabbit_id?'rabbit':null;
+   if(role&&Object.hasOwn(states,row.state)&&row.state!=='unknown'&&new Date(row.expires_at)>new Date()){
+    current[role]=row.state;updated[role]=fmtTime(row.updated_at)+' · 主动分享';
+   }
+  }
+  events=signalRows.filter(x=>Object.hasOwn(signals,x.kind)&&[pair?.bear_id,pair?.rabbit_id].includes(x.sender_id)).map(x=>({key:x.kind,msg:names[x.sender_id===pair.bear_id?'bear':'rabbit']+'：'+signals[x.kind],time:fmtTime(x.created_at)+' · 测试同步'}));
+  if(!initialSignals){const incoming=signalRows.find(x=>x.sender_id!==uid&&!seenSignals.has(x.id)&&Object.hasOwn(signals,x.kind));if(incoming){animate(incoming.kind);toast('收到测试互动：'+signals[incoming.kind]);}}
+  seenSignals=new Set(signalRows.map(x=>x.id));initialSignals=false;
+  await syncExtras();if(gen!==epoch)return;
+  await syncPush();if(gen!==epoch)return;
+  renderConnected();
+ }catch(e){if(gen!==epoch)return;if(!transport.active()){transport.clear();epoch++;clearView();message('登录已失效，请重新登录。')}else{online=false;snapshotCache=null;snapshotTag=null;deviceRows=[];current={bear:'unknown',rabbit:'unknown'};updated={bear:'暂时无法确认',rabbit:'暂时无法确认'};events=[];message('连接失败，请检查网络或测试项目设置。')}renderConnected();}
+ finally{polling=false;}
+}
+async function operation(fn,ok){
+ if(busy)return;busy=true;epoch++;lastActivity=Date.now();updateControls();deviceRender();message('');
+ try{if(pollTask)await pollTask;await fn();const notice=ok==='已进入小世界'?(transport.temporary?.()?'已临时登录 · 本次不会记住登录':transport.rememberedLocally?.()?'已进入小世界 · 已在本机记住登录':ok):ok;message(notice);toast(notice)}
+ catch(e){if(!transport.active()){epoch++;clearView();}message(e.unapproved?'此账号尚未获得 Little Us 专用授权，请使用已批准的账号。':e.timeout?'连接服务器超时，请切换 Wi-Fi / 蜂窝网络，再输入密码重试。':e.status===400&&!transport.active()?'登录未完成，请核对邮箱及正式账号密码。':e.status===503?'登录服务暂时不可用，请稍后重试。':e instanceof TypeError?'网络连接失败，请检查网络后重试。':'操作未完成，请检查账号、邀请码或网络后重试。');toast(e.unapproved?'此账号未获授权':e.timeout?'网络连接超时':'操作未完成')}
+ finally{busy=false;await sync();renderConnected();}
+}
+function openConnection(e){if(e?.preventDefault)e.preventDefault();updateControls();openSheet(connectDialog);}
+async function hashInvite(code){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code));return Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('')}
+$('#login-form').onsubmit=e=>{e.preventDefault();if(busy)return;const email=$('#test-email').value.trim(),password=$('#test-password').value;if(!email||!password){message('请输入邮箱和密码');return;}if(navigator.onLine===false){message('现在没有网络，请联网后重试。');return;}$('#test-password').value='';$('#login-button').textContent='正在连接…';operation(async()=>{epoch++;clearView();message('正在验证账号，请勿重复点击。');try{await transport.login(email,password,WORKER_SESSION&&$('#remember-session').checked);message('正在确认私人空间权限…');if(!WORKER_SESSION&&await transport.rpc('access')!==true){const error=Error('account not approved');error.unapproved=true;throw error;}}catch(error){transport.clear();throw error;}$('#test-email').value=''},'已进入小世界').then(()=>{if(transport.active()&&pair?.rabbit_id&&online)closeSheet(connectDialog)}).finally(()=>{$('#login-button').textContent='进入小世界';});};
+$('#create-pair').onclick=()=>operation(async()=>{const code=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');await transport.rpc('create_pair',{token_hash:await hashInvite(code)});invite=code;},'已创建测试空间');
+$('#join-form').onsubmit=e=>{e.preventDefault();const code=$('#join-code').value.trim().toLowerCase();if(!/^[0-9a-f]{32}$/.test(code)){message('请输入完整的32位邀请码');return}operation(async()=>{await transport.rpc('join_pair',{invite_hash:await hashInvite(code)});$('#join-code').value=''},'已加入测试空间');};
+$('#copy-code').onclick=async()=>{try{await navigator.clipboard.writeText(invite);message('已复制邀请码')}catch{message('请长按邀请码手动复制')}};
+$('#refresh-pair').onclick=()=>sync();
+$('#clear-status').onclick=()=>operation(()=>transport.rpc('set_status',{new_state:null}),'已撤回我的状态');
+$('#leave-pair').onclick=()=>{if(!confirm('解除配对将删除这个测试空间内双方的共享状态和互动记录，确定继续？'))return;operation(async()=>{await transport.rpc('leave_pair');epoch++;clearView();},'已解除测试配对');};
+$('#logout').onclick=()=>operation(async()=>{await revokeLocalPush();epoch++;clearView();await transport.logout();},'已退出账号');
+$('#close-connect').onclick=e=>{e.preventDefault();closeSheet(connectDialog);};
+window.addEventListener('pagehide',e=>{epoch++;if(!e.persisted)transport.clear();$('#test-password').value='';$('#test-email').value='';$('#join-code').value='';clearView();updateControls();});
+window.addEventListener('pageshow',e=>{if(e.persisted){epoch++;clearView();if(transport.active()){message('正在恢复连接…');sync().then(()=>{if(online)message('');});}else{openConnection();message('请重新登录。');}}});
+window.addEventListener('offline',()=>{epoch++;online=false;snapshotCache=null;snapshotTag=null;deviceRows=[];current={bear:'unknown',rabbit:'unknown'};updated={bear:'暂时无法确认',rabbit:'暂时无法确认'};events=[];renderConnected();message('网络断开，暂时无法同步。');});
+window.addEventListener('online',()=>{lastActivity=Date.now();renderConnected();if(transport.active()&&!busy)sync().then(()=>{if(online)message('');});else if(!busy)message('网络已恢复，请登录。');});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy)sync()});
+setInterval(()=>{if(!document.hidden&&!busy&&navigator.onLine!==false){if(!transport.active()){if(online||pair){epoch++;clearView();renderConnected()}}else if(Date.now()-lastPoll>=(Date.now()-lastActivity<60000?5000:12000))sync()}},1000);
+$('#device-check').onclick=()=>operation(async()=>{$('#device-summary').textContent=await transport.rpc('device_enabled')?'已授权 · 30天内有效':'未授权或已过期'},'已检查授权');
+$('#device-enable').onclick=()=>{if(!canWrite())return;if(!confirm('生成新授权会撤销之前的电量授权，并清除旧电量。仅用于你自己的测试设备，继续？'))return;operation(async()=>{clearDeviceToken();const token=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');await transport.rpc('configure_device',{p_hash:await hashInvite(token)});deviceToken=token;$('#device-summary').textContent='已授权 · 30天有效';$('#device-config').textContent='URL: '+API_ORIGIN+'/rest/v1/rpc/little_us_report_device\n方法: POST\nHeader apikey: '+PUBLIC_KEY+'\nHeader Content-Type: application/json\nJSON:\n'+JSON.stringify({p_token:token,p_battery:77,p_charging:true},null,2)+'\n将 77 与 true 替换为本机快捷指令取得的电量和充电布尔值。';for(const id of ['device-config','device-copy','device-copy-fields'])$('#'+id).hidden=false;$('#device-hint').textContent='现在可发送模拟电量，另一端会收到。';},'已生成独立测试授权');};
+$('#device-copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#device-config').textContent);toast('已复制私密配置，请勿转发')}catch{toast('请长按配置手动复制')}};
+for(const [id,get] of [['device-copy-url',()=>API_ORIGIN+'/rest/v1/rpc/little_us_report_device'],['device-copy-key',()=>PUBLIC_KEY],['device-copy-token',()=>deviceToken]])$('#'+id).onclick=async()=>{if(!deviceToken||!canWrite())return;try{await navigator.clipboard.writeText(get());toast('已复制，请在快捷指令对应字段粘贴')}catch{toast('请从完整配置中手动复制')}};
+$('#device-try').onclick=()=>{if(!canWrite()||!deviceToken)return;operation(async()=>{const result=await window.fetch(API_ORIGIN+'/rest/v1/rpc/little_us_report_device',{method:'POST',headers:{apikey:PUBLIC_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_token:deviceToken,p_battery:77,p_charging:true}),cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});if(!result.ok)throw Error('report rejected');if(await result.json()!==true)throw Error('report throttled');},'已发送模拟电量');};
+$('#device-disable').onclick=()=>{if(!canWrite())return;operation(async()=>{await transport.rpc('configure_device',{p_hash:null});clearDeviceToken();$('#device-summary').textContent='已撤回授权'},'已停止电量共享');};
+
+for(const [k,msg,label] of [['heart','想你啦','想你啦'],['hug','送来一个抱抱','抱抱'],['letter','今天也喜欢你','小纸条']]){let b=document.createElement('button');b.className='action';b.innerHTML=ico(k)+label;b.onclick=()=>send(k,msg);$('#quick').append(b);}
+for(const [k,[label]] of Object.entries(states)){if(k==='unknown')continue;let b=document.createElement('button');b.dataset.status=k;b.innerHTML=ico(k)+label;b.onclick=()=>{if(!canWrite())return;closeSheet(stateDialog);operation(()=>transport.rpc('set_status',{new_state:k}),'已更新测试状态');};$('#states').append(b);}
+for(const [id,k,label] of [['home','window','窗'],['moment','letter','此刻'],['house','home','小屋'],['memories','heart','拾光']]){let b=document.createElement('button');b.innerHTML=ico(k)+label;b.dataset.tab=id;b.setAttribute('aria-selected',String(id==='home'));b.onclick=()=>{document.body.classList.toggle('home-mode',id==='home');$$('.panel').forEach(p=>p.hidden=p.id!==id);$$('[data-tab]').forEach(x=>x.setAttribute('aria-selected',String(x===b)));window.scrollTo(0,0);};$('#nav').append(b);}
+$('#open-state').onclick=()=>{if(canWrite())openSheet(stateDialog);else openConnection();};$('#close-state').onclick=()=>closeSheet(stateDialog);$('#open-feed').onclick=()=>{$('[data-tab=moment]').click();$(homeNoteDue?'#notebook':'#activity').scrollIntoView({block:'start'});};$('#switch').onclick=openConnection;$('#note').onclick=()=>send('letter','今天也喜欢你');$('#room-bear').src=ASSETS['bear-idle'];$('#room-rabbit').src=ASSETS['rabbit-idle'];$('#cat').src=ASSETS['cat-idle'];$('#pet').onclick=()=>sharedAction('room_action',{p_action:'play'},'陪小猫玩了一会');$('#sleepcat').onclick=()=>sharedAction('room_action',{p_action:'sleep'},'小猫睡着啦');$('#wakecat').onclick=()=>sharedAction('room_action',{p_action:'idle'},'小猫醒啦');$('#decor').onclick=()=>sharedAction('room_action',{p_action:'plant'},'换了一盆小花');
+$('#since-date').oninput=()=>$('#since-date').dataset.editing='1';
+$('#since-form').onsubmit=e=>{e.preventDefault();const d=$('#since-date').value;if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||d>extras?.day){toast('请选择不晚于今天的日期');return;}delete $('#since-date').dataset.editing;sharedAction('room_action',{p_action:'since',p_date:d},'已保存共同起始日');};
+$('#since-clear').onclick=()=>{if(confirm('清除双方共同起始日？')){delete $('#since-date').dataset.editing;sharedAction('room_action',{p_action:'clear_since'},'已清除起始日');}};
+for(let i=0;i<4;i++)$('#daily-'+i).onclick=()=>sharedAction('daily_answer',{p_choice:i},'已分享今天的答案');
+$('#daily-clear').onclick=()=>sharedAction('daily_answer',{p_choice:null},'已撤回今天的答案');
+$('#notes-open').onclick=()=>{noteFilter='open';renderExtras();};
+$('#notes-done').onclick=()=>{noteFilter='done';renderExtras();};
+$('#note-cancel').onclick=resetNoteForm;
+$('#note-form').onsubmit=e=>{
+ e.preventDefault();if(!canWrite()||!Array.isArray(extras?.notes))return;
+ const body=$('#note-body').value.trim(),audience=$('#note-audience').value,raw=$('#note-due').value;
+ const date=raw?new Date(raw):null;
+ if(!body||body.length>500||!['both','bear','rabbit'].includes(audience)||date&&!Number.isFinite(date.getTime())){toast('请检查内容及时间');return;}
+ const args={p_action:noteEdit?'edit':'create',p_id:noteEdit,p_body:body,p_audience:audience,p_due:date?date.toISOString():null};
+ operation(async()=>{await transport.rpc('note_action',args);resetNoteForm();noteFilter='open';extrasAt=0;},'已保存共享便签');
+};
+$('#memory').onclick=()=>$('#open-feed').click();$('#copy-install-link').onclick=async()=>{try{await navigator.clipboard.writeText(location.origin+location.pathname);toast('已复制安装链接')}catch{toast('请在浏览器地址栏复制链接')}};if(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)$('#install-tip').textContent='已经从主屏幕打开 Little Us。';$('#reset').onclick=openConnection;renderConnected();$('#startup-note').hidden=true;$('#remember-wrap').hidden=!WORKER_SESSION;openConnection();if(WORKER_SESSION&&navigator.onLine!==false){busy=true;updateControls();message('正在恢复登录…');transport.restore().then(()=>{message('');return sync()}).then(()=>{if(online&&pair?.rabbit_id)closeSheet(connectDialog)}).catch(e=>{message(e.status===401?'':e.unapproved?'此账号尚未获得授权。':'未能恢复登录，请输入密码或稍后重试。')}).finally(()=>{busy=false;renderConnected()});}if('serviceWorker' in navigator){navigator.serviceWorker.register('./launch-sw.js',{scope:'./'}).then(()=>{pushAt=0;if(transport.active()&&!busy)syncPush(true).then(renderPush)}).catch(()=>{});}
+
+
+const openFromPush=new URLSearchParams(location.search).get('open');if(openFromPush)openNotificationTab(openFromPush);

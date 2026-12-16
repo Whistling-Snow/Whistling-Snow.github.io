@@ -1,0 +1,18 @@
+name: Little Us push protocol tests
+on:
+  push:
+    paths:
+      - 'little-us/**'
+      - '.github/workflows/little-us-push-tests.yml'
+permissions:
+  contents: read
+jobs:
+  crypto:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node little-us/push-crypto.test.mjs
+      - run: node little-us/build-cloudflare.cjs

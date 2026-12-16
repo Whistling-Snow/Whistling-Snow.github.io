@@ -1,3 +1,4 @@
+import {runPush} from './push-dispatch.mjs';
 // Same-origin session broker. Uses only the public Supabase key; never logs credentials.
 const ORIGIN='https://little-us.ckx0047.workers.dev';
 const API='https://fiqovmuvvshygsvgjfjq.supabase.co';
@@ -45,4 +46,4 @@ async function handler(req,env){
   return answer({access_token:d.access_token,expires_in:d.expires_in,user:{id:d.user.id}},200,cookie((remember?'p.':'s.')+d.refresh_token,remember));
  }catch{return answer({error:'temporarily unavailable',stage},503,action==='login'?clearCookie():undefined);}
 }
-export default {fetch:handler};
+export default {fetch:handler,async scheduled(event,env){try{await runPush(env,API,KEY,ORIGIN)}catch{console.warn('Little Us notification dispatcher unavailable')}}};
