@@ -279,3 +279,6 @@
 .ws-collection .cc-timeline-fallback{padding:4px;overflow-wrap:anywhere;text-align:center;font-size:11px}
 .ws-collection .cc-timeline-poster img{position:absolute;inset:0}
 @media(max-width:720px){.ws-collection .cc-timeline-month:first-child::before{top:29px}}
+
+/* Official TMDB credit mark, unmodified aspect ratio and colors. */
+.cc-tmdb-credit{display:flex;gap:8px;align-items:center;flex-wrap:wrap;line-height:1.5}.cc-tmdb-credit a{display:inline-flex;align-items:center;flex-shrink:0}.cc-tmdb-credit .cc-tmdb-logo{display:block;width:76px;height:auto;max-width:100%;background:#fff;padding:4px;box-sizing:content-box}
