@@ -16,5 +16,13 @@
     "crons": [
       "*/2 * * * *"
     ]
+  },
+  "secrets": {
+    "required": [
+      "LU_PUSH_DISPATCH_TOKEN"
+    ]
+  },
+  "observability": {
+    "enabled": true
   }
 }
