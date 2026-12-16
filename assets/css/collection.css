@@ -266,3 +266,16 @@
 .ws-collection .cc-timeline-entry{position:relative}
 .ws-collection .cc-timeline-entry::before{content:"";position:absolute;left:calc(var(--diary-axis) - var(--diary-indent) - 3px);top:36px;width:7px;height:7px;box-sizing:border-box;border:1px solid #b69a65;border-radius:50%;background:var(--paper,#252923)}
 @media(max-width:720px){.ws-collection .cc-timeline{--diary-axis:4px;--diary-indent:18px}.ws-collection .cc-timeline-entry::before{top:27px}.ws-collection .cc-timeline-entry{grid-template-columns:26px 52px minmax(0,1fr);gap:8px}}
+
+/* R16: separate undated records from the chronological axis; retain poster fallback. */
+.ws-collection .cc-timeline::before{display:none}
+.ws-collection .cc-timeline-month{position:relative}
+.ws-collection .cc-timeline-month:not(.cc-timeline-undated)::before{content:"";position:absolute;top:0;bottom:0;left:calc(var(--diary-axis) - var(--diary-indent));width:1px;background:#b69a65}
+.ws-collection .cc-timeline-month:first-child::before{top:36px}
+.ws-collection .cc-timeline-month:last-child::before,.ws-collection .cc-timeline-month:has(+ .cc-timeline-undated)::before{bottom:12px}
+.ws-collection .cc-timeline-undated .cc-month-title::before,.ws-collection .cc-timeline-undated .cc-timeline-entry::before{display:none}
+.ws-collection .cc-timeline-undated{margin-top:12px}
+.ws-collection .cc-timeline-poster{display:grid;place-items:center}
+.ws-collection .cc-timeline-fallback{padding:4px;overflow-wrap:anywhere;text-align:center;font-size:11px}
+.ws-collection .cc-timeline-poster img{position:absolute;inset:0}
+@media(max-width:720px){.ws-collection .cc-timeline-month:first-child::before{top:29px}}
