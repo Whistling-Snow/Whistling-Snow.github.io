@@ -88,35 +88,20 @@
   0%{opacity:.25;transform:translateY(-270px) rotate(-100deg) scale(.92)}
   100%{opacity:1;transform:translateY(0) rotate(0deg) scale(1)}
 }
-@keyframes ms-sleeve-out-up{
-  0%{opacity:1;transform:translateY(0) scale(1)}
-  100%{opacity:0;transform:translateY(-210px) scale(.96)}
-}
-@keyframes ms-sleeve-in-from-bottom{
-  0%{opacity:0;transform:translateY(210px) scale(.96)}
-  100%{opacity:1;transform:translateY(0) scale(1)}
-}
-@keyframes ms-sleeve-out-down{
-  0%{opacity:1;transform:translateY(0) scale(1)}
-  100%{opacity:0;transform:translateY(210px) scale(.96)}
-}
-@keyframes ms-sleeve-in-from-top{
-  0%{opacity:0;transform:translateY(-210px) scale(.96)}
-  100%{opacity:1;transform:translateY(0) scale(1)}
+@keyframes ms-cover-fade{
+  0%{opacity:.22;transform:scale(.988)}
+  100%{opacity:1;transform:scale(1)}
 }
 .ws-music .ms-ghost-layer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:1}
-.ws-music .ms-ghost-sleeve{position:relative;width:248px;height:248px;margin-right:144px;border-radius:3px;overflow:hidden;box-shadow:-14px 18px 36px rgba(32,26,20,.2);background:#d9d2c5}
-.ws-music .ms-ghost-sleeve img{width:100%;height:100%;object-fit:cover;display:block}
 .ws-music .ms-ghost-platter{position:absolute;left:calc(50% - 8px);top:50%;width:244px;height:244px;margin-top:-122px;border-radius:50%;z-index:0}
 
-.ws-music .ms-deck.relay-up .ms-sleeve-wrap{animation:ms-sleeve-in-from-bottom .58s cubic-bezier(.22,1,.36,1) both}
+/* Only the vinyl discs relay vertically; the sleeve stays anchored and gently crossfades */
+.ws-music .ms-deck.relay-up .ms-face-front img{animation:ms-cover-fade .32s ease both}
 .ws-music .ms-deck.relay-up .ms-platter{animation:ms-reel-in-from-bottom .62s cubic-bezier(.22,1,.36,1) both}
-.ws-music .ms-deck.relay-up .ms-ghost-sleeve{animation:ms-sleeve-out-up .54s cubic-bezier(.22,1,.36,1) forwards}
 .ws-music .ms-deck.relay-up .ms-ghost-platter{animation:ms-reel-out-up .58s cubic-bezier(.22,1,.36,1) forwards}
 
-.ws-music .ms-deck.relay-down .ms-sleeve-wrap{animation:ms-sleeve-in-from-top .58s cubic-bezier(.22,1,.36,1) both}
+.ws-music .ms-deck.relay-down .ms-face-front img{animation:ms-cover-fade .32s ease both}
 .ws-music .ms-deck.relay-down .ms-platter{animation:ms-reel-in-from-top .62s cubic-bezier(.22,1,.36,1) both}
-.ws-music .ms-deck.relay-down .ms-ghost-sleeve{animation:ms-sleeve-out-down .54s cubic-bezier(.22,1,.36,1) forwards}
 .ws-music .ms-deck.relay-down .ms-ghost-platter{animation:ms-reel-out-down .58s cubic-bezier(.22,1,.36,1) forwards}
 
 .ws-music .ms-sleeve-wrap{position:relative;width:248px;height:248px;margin-right:144px;perspective:1400px;z-index:3;flex-shrink:0}
@@ -317,7 +302,7 @@ dialog.ws-music-dialog .ms-seg button[aria-pressed=true]{background:#fff;color:v
 
 @media(max-width:700px){
   .ws-music .ms-deck{height:242px;width:100%;max-width:380px}
-  .ws-music .ms-sleeve-wrap,.ws-music .ms-ghost-sleeve{width:206px;height:206px;margin-right:112px}
+  .ws-music .ms-sleeve-wrap{width:206px;height:206px;margin-right:112px}
   .ws-music .ms-platter,.ws-music .ms-ghost-platter{left:calc(50% - 14px);width:202px;height:202px;margin-top:-101px}
   .ws-music .ms-arm-pivot{top:8px;right:2px;width:18px;height:18px}
   .ws-music .ms-arm-rod{height:88px}
