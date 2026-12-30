@@ -286,7 +286,8 @@ function connect({db,main,tr,canEdit=()=>false,guest=()=>null,friendPreview=()=>
 
     function select(a){
       if(!a)return;
-      if(!activeAlbum||activeAlbum.id===a.id||reduced()){clearRelay();applyAlbum(a);return}
+      if(activeAlbum&&activeAlbum.id===a.id)return;
+      if(!activeAlbum||reduced()){clearRelay();applyAlbum(a);return}
       const prev=activeAlbum,prevHex=currentLabelHex;
       const oldIdx=rows.findIndex(x=>x.id===prev.id);
       const newIdx=rows.findIndex(x=>x.id===a.id);
