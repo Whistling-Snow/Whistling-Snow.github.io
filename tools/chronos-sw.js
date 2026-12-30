@@ -2,7 +2,7 @@
 (function worker(self,caches,fetch){
   'use strict';
   const prefix='whistling-snow-chronos-shell-';
-  const name=prefix+'rc1';
+  const name=prefix+'v1.4.2';
   const page=self.location.href.replace(/\/[^/]+$/, '/course-planner.html');
   function valid(response){return response && response.ok && response.status===200 && !response.redirected && response.url===page && (response.headers.get('content-type')||'').toLowerCase().includes('text/html');}
   self.addEventListener('install',event=>{
