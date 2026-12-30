@@ -3,7 +3,7 @@
 const m=window.WhistlingSnowModules;
 const el=(tag,cls='',text='')=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined&&text!==null&&text!=='')n.textContent=text;return n};
 const link=(label,href,cls='')=>{const a=el('a',cls,label);a.href=href;return a};
-const btn=(label,fn,cls='')=>{const b=el('button',cls,label);b.type='button';b.addEventListener('click',fn);return b};
+const btn=(label,fn,cls='')=>{const b=el('button',cls,label);b.type='button';if(typeof fn==='function')b.addEventListener('click',fn);return b};
 const safeHttps=u=>{try{const p=new URL(String(u||''));return p.protocol==='https:'?p.href:null}catch{return null}};
 const neteaseSearchUrl=a=>'https://music.163.com/#/search/m/?s='+encodeURIComponent([a.title,a.artist].filter(Boolean).join(' '))+'&type=10';
 const listenInfo=(a,tr)=>{const custom=safeHttps(a.listen_url);if(custom){const label=/163\.com/.test(custom)?tr('在网易云音乐听','Listen on NetEase'):/apple\.com/.test(custom)?tr('在 Apple Music 听','Listen on Apple Music'):/spotify\.com/.test(custom)?tr('在 Spotify 听','Listen on Spotify'):tr('去外部平台收听','Listen externally');return {url:custom,label}}return {url:neteaseSearchUrl(a),label:tr('在网易云音乐搜索','Search on NetEase')}};
@@ -121,7 +121,7 @@ function connect({db,main,tr,canEdit=()=>false,guest=()=>null,friendPreview=()=>
 
     const metaBlock=el('div','ms-meta-block'),metaText=el('div'),albumTitle=el('h2','ms-album-title'),albumDetails=el('p','ms-album-details');metaText.append(albumTitle,albumDetails);
     const controls=el('div','ms-controls');
-    const playBtn=btn('','','ms-play'),led=el('span','ms-led'),playText=el('span','',tr('放下唱针','Play'));playBtn.append(led,playText);
+    const playBtn=btn('',null,'ms-play'),led=el('span','ms-led'),playText=el('span','',tr('放下唱针','Play'));playBtn.append(led,playText);
     const flipBtn=btn(tr('翻看封底','Flip sleeve'),()=>toggleFlip(),'ms-quiet');
     const randBtn=btn(tr('随机抽一张','Surprise me'),()=>pickRandom(),'ms-quiet');
     const editBtn=btn(tr('编辑唱片','Edit'),()=>{if(activeAlbum)openStudio('edit',activeAlbum.id)},'ms-quiet');editBtn.dataset.msOwner='';editBtn.hidden=!canEdit();
