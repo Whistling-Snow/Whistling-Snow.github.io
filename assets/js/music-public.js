@@ -199,18 +199,18 @@ function connect({db,main,tr,canEdit=()=>false,guest=()=>null,friendPreview=()=>
       if(!activeAlbum||activeAlbum.id===a.id||reduced()){applyAlbum(a);return}
       clearTimeout(swapTimer);
       deck.classList.remove('swapping-in','swapping-out');
+      void deck.offsetWidth;
       deck.classList.add('swapping-out');
       swapTimer=setTimeout(()=>{
         if(signal.aborted)return;
         applyAlbum(a);
         deck.classList.remove('swapping-out');
+        void deck.offsetWidth;
         deck.classList.add('swapping-in');
-        requestAnimationFrame(()=>{
-          requestAnimationFrame(()=>{
-            deck.classList.remove('swapping-in');
-          });
-        });
-      },180);
+        swapTimer=setTimeout(()=>{
+          if(!signal.aborted)deck.classList.remove('swapping-in');
+        },640);
+      },220);
     }
 
     function renderShelf(){
