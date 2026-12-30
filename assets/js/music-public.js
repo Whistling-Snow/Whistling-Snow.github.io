@@ -23,25 +23,48 @@ function extractDominantColor(url,fallback){
       const img=new Image();img.crossOrigin='anonymous';img.referrerPolicy='no-referrer';
       img.onload=()=>{
         try{
-          const cv=document.createElement('canvas');cv.width=18;cv.height=18;
+          const cv=document.createElement('canvas');cv.width=24;cv.height=24;
           const cx=cv.getContext('2d');if(!cx){resolve(fallback);return}
-          cx.drawImage(img,0,0,18,18);
-          const data=cx.getImageData(0,0,18,18).data;
-          let rSum=0,gSum=0,bSum=0,wSum=0,rAll=0,gAll=0,bAll=0,nAll=0;
+          cx.drawImage(img,0,0,24,24);
+          const data=cx.getImageData(0,0,24,24).data;
+          // Hue-bucket voting avoids averaging opposite colors into muddy grey.
+          const bins=Array.from({length:12},()=>({w:0,r:0,g:0,b:0}));
+          let mR=0,mG=0,mB=0,mN=0;
           for(let i=0;i<data.length;i+=4){
             const r=data[i],g=data[i+1],b=data[i+2],a=data[i+3];
             if(a<180)continue;
-            const max=Math.max(r,g,b),min=Math.min(r,g,b),sat=max===0?0:(max-min)/max,lum=0.299*r+0.587*g+0.114*b;
-            rAll+=r;gAll+=g;bAll+=b;nAll++;
-            if(lum>232||lum<22)continue;
-            const w=0.25+sat*2.2;
-            rSum+=r*w;gSum+=g*w;bSum+=b*w;wSum+=w;
+            const rn=r/255,gn=g/255,bn=b/255;
+            const max=Math.max(rn,gn,bn),min=Math.min(rn,gn,bn),d=max-min;
+            const l=(max+min)/2;
+            const s=d===0?0:d/(1-Math.abs(2*l-1));
+            if(l>0.92||l<0.07)continue;
+            mR+=r;mG+=g;mB+=b;mN++;
+            if(s<0.18)continue;
+            let h=0;
+            if(max===rn)h=((gn-bn)/d+(gn<bn?6:0));
+            else if(max===gn)h=(bn-rn)/d+2;
+            else h=(rn-gn)/d+4;
+            const idx=Math.floor((h/6)*12)%12;
+            const weight=(s*s)*(1-Math.abs(l-0.5)*1.25);
+            bins[idx].w+=weight;bins[idx].r+=r*weight;bins[idx].g+=g*weight;bins[idx].b+=b*weight;
           }
-          let r,g,b;
-          if(wSum>0){r=Math.round(rSum/wSum);g=Math.round(gSum/wSum);b=Math.round(bSum/wSum)}
-          else if(nAll>0){r=Math.round(rAll/nAll);g=Math.round(gAll/nAll);b=Math.round(bAll/nAll)}
-          else{resolve(fallback);return}
-          const hex='#'+[r,g,b].map(v=>Math.max(0,Math.min(255,v)).toString(16).padStart(2,'0')).join('');
+          bins.sort((a,b)=>b.w-a.w);
+          let rr,gg,bb;
+          if(bins[0].w>0.15){
+            rr=bins[0].r/bins[0].w;gg=bins[0].g/bins[0].w;bb=bins[0].b/bins[0].w;
+            // Convert to HSL and clamp lightness/saturation so the vinyl label reads rich & crisp
+            const rn=rr/255,gn=gg/255,bn=bb/255,max=Math.max(rn,gn,bn),min=Math.min(rn,gn,bn),d=max-min;
+            let h=0,s=0,l=(max+min)/2;
+            if(d>0){s=d/(1-Math.abs(2*l-1));if(max===rn)h=((gn-bn)/d+(gn<bn?6:0))/6;else if(max===gn)h=((bn-rn)/d+2)/6;else h=((rn-gn)/d+4)/6;}
+            s=Math.max(0.38,Math.min(0.76,s*1.08));
+            l=Math.max(0.32,Math.min(0.54,l));
+            const q=l<0.5?l*(1+s):l+s-l*s,p=2*l-q;
+            const hue=(t)=>{if(t<0)t+=1;if(t>1)t-=1;if(t<1/6)return p+(q-p)*6*t;if(t<1/2)return q;if(t<2/3)return p+(q-p)*(2/3-t)*6;return p};
+            rr=Math.round(hue(h+1/3)*255);gg=Math.round(hue(h)*255);bb=Math.round(hue(h-1/3)*255);
+          }else if(mN>0){
+            rr=Math.round(mR/mN);gg=Math.round(mG/mN);bb=Math.round(mB/mN);
+          }else{resolve(fallback);return}
+          const hex='#'+[rr,gg,bb].map(v=>Math.max(0,Math.min(255,v)).toString(16).padStart(2,'0')).join('');
           colorCache.set(url,hex);resolve(hex);
         }catch{resolve(fallback)}
       };
@@ -221,6 +244,7 @@ function connect({db,main,tr,canEdit=()=>false,guest=()=>null,friendPreview=()=>
         const gImg=el('img');gImg.src=coverUrl;gImg.alt='';gImg.referrerPolicy='no-referrer';gImg.onerror=()=>gImg.remove();
         stageGlow.append(gImg);
       }
+      angle=0;velocity=0;disc.style.transform='rotate(0deg)';
       labelName.textContent=a.title;
       labelRpm.textContent=labelSubText(a);
       front.replaceChildren();const im=coverImg(a.cover_url,a.title);front.append(im||el('span','ms-cover-fallback',a.title));
@@ -250,15 +274,13 @@ function connect({db,main,tr,canEdit=()=>false,guest=()=>null,friendPreview=()=>
 
     function makeGhost(prev,prevHex){
       const layer=el('div','ms-ghost-layer');layer.setAttribute('aria-hidden','true');
-      const gSleeve=el('div','ms-ghost-sleeve');
-      const gCov=coverImg(prev.cover_url,prev.title);gSleeve.append(gCov||el('span','ms-cover-fallback',prev.title));
       const gPlatter=el('div','ms-ghost-platter');
       const gRim=el('div','ms-rim'),gDisc=el('div','ms-disc'),gLabel=el('div','ms-label');
       gLabel.style.setProperty('--ms-label-bg',prevHex);
       gLabel.style.setProperty('--ms-label-ink',formatSpineInk(prevHex));
       gLabel.append(el('span','ms-label-name',prev.title),el('span','ms-label-rpm',labelSubText(prev)));
       gDisc.append(gLabel,el('div','ms-hole'));gPlatter.append(gRim,gDisc);
-      layer.append(gSleeve,gPlatter);
+      layer.append(gPlatter);
       return layer;
     }
 
