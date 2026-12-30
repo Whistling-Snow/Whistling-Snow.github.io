@@ -197,23 +197,20 @@ function connect({db,main,tr,canEdit=()=>false,guest=()=>null,friendPreview=()=>
     function select(a){
       if(!a)return;
       if(!activeAlbum||activeAlbum.id===a.id||reduced()){applyAlbum(a);return}
-      const oldIdx=rows.findIndex(x=>x.id===activeAlbum.id);
-      const newIdx=rows.findIndex(x=>x.id===a.id);
-      const dir=newIdx>=oldIdx?'right':'left';
       clearTimeout(swapTimer);
-      deck.classList.remove('swapping-in-left','swapping-in-right','swapping-out-left','swapping-out-right');
-      deck.classList.add('swapping-out-'+dir);
+      deck.classList.remove('swapping-in','swapping-out');
+      deck.classList.add('swapping-out');
       swapTimer=setTimeout(()=>{
         if(signal.aborted)return;
         applyAlbum(a);
-        deck.classList.remove('swapping-out-left','swapping-out-right');
-        deck.classList.add('swapping-in-'+dir);
+        deck.classList.remove('swapping-out');
+        deck.classList.add('swapping-in');
         requestAnimationFrame(()=>{
           requestAnimationFrame(()=>{
-            deck.classList.remove('swapping-in-left','swapping-in-right');
+            deck.classList.remove('swapping-in');
           });
         });
-      },170);
+      },180);
     }
 
     function renderShelf(){
@@ -227,7 +224,7 @@ function connect({db,main,tr,canEdit=()=>false,guest=()=>null,friendPreview=()=>
 
         const artUrl=safeHttps(a.cover_url);
         if(artUrl){
-          const art=el('img','ms-crate-cover');art.src=artUrl;art.alt=a.title;art.width=112;art.height=112;art.loading='lazy';art.decoding='async';art.referrerPolicy='no-referrer';
+          const art=el('img','ms-crate-cover');art.src=artUrl;art.alt=a.title;art.width=88;art.height=88;art.loading='lazy';art.decoding='async';art.referrerPolicy='no-referrer';
           art.onerror=()=>{art.replaceWith(el('span','ms-crate-fallback',a.title))};
           b.append(art);
         }else{

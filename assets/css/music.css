@@ -13,8 +13,8 @@
   color:var(--ms-text);
   font-family:var(--ms-sans);
   background:transparent;
-  padding:0 0 36px;
-  margin-top:8px;
+  padding:0 0 18px;
+  margin-top:2px;
   overflow-x:hidden;
   min-width:0;
 }
@@ -24,12 +24,12 @@
 
 .ws-music .ms-nav{
   display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;
-  padding:18px 0 12px;border-bottom:1px solid var(--ms-rule);
+  padding:10px 0 8px;border-bottom:1px solid var(--ms-rule);
 }
 .ws-music .ms-title-wrap{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
 .ws-music .ms-back{font-size:12.5px;color:var(--ms-muted);text-decoration:none;border-bottom:1px solid transparent;padding-bottom:2px}
 .ws-music .ms-back:hover{color:var(--ms-text);border-bottom-color:var(--ms-rule)}
-.ws-music .ms-heading{margin:0;font:400 clamp(24px,3vw,32px)/1.1 var(--ms-serif);letter-spacing:.02em;color:var(--ms-text)}
+.ws-music .ms-heading{margin:0;font:400 clamp(22px,2.5vw,28px)/1.1 var(--ms-serif);letter-spacing:.02em;color:var(--ms-text)}
 .ws-music .ms-nav-right{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}
 .ws-music .ms-tabs{display:flex;gap:18px;flex-wrap:wrap}
 .ws-music .ms-tabs a{
@@ -49,73 +49,69 @@
 .ws-music .ms-empty{padding:46px 0;text-align:center;display:grid;gap:12px;justify-items:center}
 .ws-music .ms-empty p{margin:0;color:var(--ms-muted);font-size:14px;max-width:44ch}
 
-/* Main open turntable stage with soft cover-derived ambient wash */
+/* Compact turntable stage so header + deck + controls + crate shelf fit cleanly in one screen */
 .ws-music .ms-stage{
   position:relative;
-  padding:clamp(32px,4.8vw,54px) 0 clamp(24px,3.6vw,36px);
-  display:flex;flex-direction:column;align-items:center;gap:26px;
+  padding:18px 0 14px;
+  display:flex;flex-direction:column;align-items:center;gap:16px;
   isolation:isolate;
 }
 .ws-music .ms-stage-glow{
-  position:absolute;inset:8px 0 0;margin:auto;width:min(680px,96%);height:320px;
+  position:absolute;inset:4px 0 0;margin:auto;width:min(620px,96%);height:260px;
   z-index:-1;pointer-events:none;border-radius:50%;overflow:hidden;
-  opacity:.24;filter:blur(52px) saturate(1.45);
+  opacity:.24;filter:blur(48px) saturate(1.45);
   transition:opacity .45s ease;
 }
 .ws-music .ms-stage-glow img{width:100%;height:100%;object-fit:cover;display:block}
 .ws-music .ms-deck{
-  position:relative;width:min(100%,640px);height:332px;
+  position:relative;width:min(100%,560px);height:268px;
   display:flex;align-items:center;justify-content:center;
-  transition:transform .34s cubic-bezier(.22,1,.36,1),opacity .2s ease;
+  transition:transform .42s cubic-bezier(.22,1,.36,1),opacity .22s ease;
 }
-.ws-music .ms-deck.swapping-out-right{opacity:0;transform:translateX(-28px) scale(.985)}
-.ws-music .ms-deck.swapping-out-left{opacity:0;transform:translateX(28px) scale(.985)}
-.ws-music .ms-deck.swapping-in-right{opacity:0;transform:translateX(36px) scale(.985);transition:none}
-.ws-music .ms-deck.swapping-in-left{opacity:0;transform:translateX(-36px) scale(.985);transition:none}
-.ws-music .ms-deck.swapping-out-right .ms-platter,
-.ws-music .ms-deck.swapping-out-left .ms-platter,
-.ws-music .ms-deck.swapping-in-right .ms-platter,
-.ws-music .ms-deck.swapping-in-left .ms-platter{transform:translateX(-82px) scale(.96)}
+.ws-music .ms-deck.swapping-out{opacity:0;transform:translateY(28px) scale(.965)}
+.ws-music .ms-deck.swapping-in{opacity:0;transform:translateY(34px) scale(.97);transition:none}
+.ws-music .ms-deck.swapping-out .ms-platter,
+.ws-music .ms-deck.swapping-in .ms-platter{transform:translateX(-76px) scale(.95)}
 
-.ws-music .ms-sleeve-wrap{position:relative;width:300px;height:300px;margin-right:170px;perspective:1400px;z-index:3;flex-shrink:0}
+.ws-music .ms-sleeve-wrap{position:relative;width:248px;height:248px;margin-right:144px;perspective:1400px;z-index:3;flex-shrink:0}
 .ws-music .ms-sleeve{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.24,.88,.3,1.04);cursor:pointer}
 .ws-music .ms-deck.flipped .ms-sleeve{transform:rotateY(180deg)}
-.ws-music .ms-face{position:absolute;inset:0;backface-visibility:hidden;border-radius:3px;overflow:hidden;box-shadow:-16px 22px 44px rgba(32,26,20,.26),0 2px 8px rgba(32,26,20,.14)}
+.ws-music .ms-face{position:absolute;inset:0;backface-visibility:hidden;border-radius:3px;overflow:hidden;box-shadow:-14px 18px 36px rgba(32,26,20,.24),0 2px 6px rgba(32,26,20,.14)}
 .ws-music .ms-face-front{background:#d9d2c5;display:grid;place-items:center}
 .ws-music .ms-face-front img{width:100%;height:100%;object-fit:cover;display:block}
 .ws-music .ms-face-front::after{content:"";position:absolute;inset:0;background:linear-gradient(125deg,rgba(255,255,255,.16) 0%,transparent 34%,rgba(0,0,0,.08) 100%);pointer-events:none}
-.ws-music .ms-cover-fallback{padding:20px;text-align:center;font:400 20px/1.3 var(--ms-serif);color:var(--ms-ink)}
+.ws-music .ms-cover-fallback{padding:16px;text-align:center;font:400 18px/1.3 var(--ms-serif);color:var(--ms-ink)}
 
-.ws-music .ms-face-back{transform:rotateY(180deg);background:var(--ms-back-paper);color:var(--ms-ink);padding:20px 20px 16px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;border:1px solid rgba(36,32,28,.1)}
-.ws-music .ms-back-title{margin:0;font:600 17px/1.25 var(--ms-serif);color:var(--ms-ink)}
-.ws-music .ms-back-sub{margin:2px 0 0;font-size:11.5px;color:#5c544b}
-.ws-music .ms-tracklist{margin:0;padding:8px 0;list-style:none;border-top:1px solid rgba(38,35,32,.16);border-bottom:1px solid rgba(38,35,32,.16);display:grid;gap:5px;font-size:12px;overflow-y:auto;max-height:112px}
+.ws-music .ms-face-back{transform:rotateY(180deg);background:var(--ms-back-paper);color:var(--ms-ink);padding:16px 16px 14px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;border:1px solid rgba(36,32,28,.1)}
+.ws-music .ms-back-title{margin:0;font:600 15.5px/1.25 var(--ms-serif);color:var(--ms-ink)}
+.ws-music .ms-back-sub{margin:2px 0 0;font-size:11px;color:#5c544b}
+.ws-music .ms-tracklist{margin:0;padding:6px 0;list-style:none;border-top:1px solid rgba(38,35,32,.16);border-bottom:1px solid rgba(38,35,32,.16);display:grid;gap:4px;font-size:11.5px;overflow-y:auto;max-height:92px}
 .ws-music .ms-tracklist li{display:flex;justify-content:space-between;gap:8px}
 .ws-music .ms-tracklist time{color:#6c6257;font-variant-numeric:tabular-nums;flex-shrink:0}
-.ws-music .ms-back-note{margin:0;font:400 12.5px/1.6 var(--ms-serif);color:#352f29;overflow-y:auto;max-height:76px}
+.ws-music .ms-back-note{margin:0;font:400 12px/1.55 var(--ms-serif);color:#352f29;overflow-y:auto;max-height:58px}
 .ws-music .ms-back-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;flex-wrap:wrap}
 .ws-music .ms-back-actions a{color:var(--ms-ink);text-decoration:underline;text-underline-offset:3px;font-weight:600}
 .ws-music .ms-back-vis{color:#6c6257}
 
 /* Vinyl disc + cover-derived center label */
-.ws-music .ms-platter{position:absolute;left:calc(50% - 10px);top:50%;width:294px;height:294px;margin-top:-147px;border-radius:50%;z-index:2;cursor:pointer;transition:transform .62s cubic-bezier(.22,1,.36,1),opacity .4s ease}
-.ws-music .ms-deck.flipped .ms-platter{transform:translateX(-110px) scale(.92);opacity:.14;pointer-events:none}
-.ws-music .ms-rim{position:absolute;inset:-6px;border-radius:50%;background:linear-gradient(135deg,#dcd7ce,#8d877e 55%,#c7c2b9);box-shadow:0 20px 40px rgba(32,26,20,.28);opacity:.95}
+.ws-music .ms-platter{position:absolute;left:calc(50% - 8px);top:50%;width:244px;height:244px;margin-top:-122px;border-radius:50%;z-index:2;cursor:pointer;transition:transform .58s cubic-bezier(.22,1,.36,1),opacity .4s ease}
+.ws-music .ms-deck.flipped .ms-platter{transform:translateX(-96px) scale(.92);opacity:.14;pointer-events:none}
+.ws-music .ms-rim{position:absolute;inset:-5px;border-radius:50%;background:linear-gradient(135deg,#dcd7ce,#8d877e 55%,#c7c2b9);box-shadow:0 16px 34px rgba(32,26,20,.26);opacity:.95}
 .ws-music .ms-disc{
   position:relative;width:100%;height:100%;border-radius:50%;will-change:transform;
   background:conic-gradient(from 24deg,rgba(255,255,255,0) 0deg,rgba(255,255,255,.16) 22deg,rgba(255,255,255,0) 50deg,rgba(255,255,255,0) 184deg,rgba(255,255,255,.12) 208deg,rgba(255,255,255,0) 242deg,rgba(255,255,255,0) 360deg),repeating-radial-gradient(circle,#171614 0,#171614 1.7px,#262421 2.5px,#171614 3.4px);
 }
-.ws-music .ms-label{position:absolute;top:50%;left:50%;width:35%;height:35%;transform:translate(-50%,-50%);border-radius:50%;background:var(--ms-label-bg,#c98a2c);color:#f9f5ef;box-shadow:0 0 0 4px #161514;text-align:center;overflow:hidden}
+.ws-music .ms-label{position:absolute;top:50%;left:50%;width:36%;height:36%;transform:translate(-50%,-50%);border-radius:50%;background:var(--ms-label-bg,#c98a2c);color:#f9f5ef;box-shadow:0 0 0 4px #161514;text-align:center;overflow:hidden}
 .ws-music .ms-label-art{position:absolute;inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px);object-fit:cover;filter:blur(2px) saturate(1.18) brightness(.72);transform:scale(1.1);pointer-events:none}
 .ws-music .ms-label-scrim{position:absolute;inset:0;background:radial-gradient(circle,rgba(0,0,0,.18),rgba(0,0,0,.46));pointer-events:none}
-.ws-music .ms-label-name{position:absolute;top:17%;left:10%;right:10%;z-index:1;font:700 9.5px/1.15 var(--ms-serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px rgba(0,0,0,.75)}
-.ws-music .ms-label-rpm{position:absolute;bottom:16%;left:10%;right:10%;z-index:1;font-size:7.5px;font-weight:600;opacity:.88;letter-spacing:.06em;text-shadow:0 1px 2px rgba(0,0,0,.75)}
-.ws-music .ms-hole{position:absolute;top:50%;left:50%;width:14px;height:14px;transform:translate(-50%,-50%);border-radius:50%;background:var(--ms-paper);box-shadow:inset 0 0 0 2px rgba(0,0,0,.28)}
+.ws-music .ms-label-name{position:absolute;top:17%;left:10%;right:10%;z-index:1;font:700 9px/1.15 var(--ms-serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px rgba(0,0,0,.75)}
+.ws-music .ms-label-rpm{position:absolute;bottom:16%;left:10%;right:10%;z-index:1;font-size:7px;font-weight:600;opacity:.88;letter-spacing:.06em;text-shadow:0 1px 2px rgba(0,0,0,.75)}
+.ws-music .ms-hole{position:absolute;top:50%;left:50%;width:12px;height:12px;transform:translate(-50%,-50%);border-radius:50%;background:var(--ms-paper);box-shadow:inset 0 0 0 2px rgba(0,0,0,.28)}
 
 /* Minimal brushed aluminum tonearm */
-.ws-music .ms-arm-pivot{position:absolute;top:16px;right:8px;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f7f4ee,#8f8980);box-shadow:0 4px 12px rgba(32,26,20,.28);z-index:4;pointer-events:none;transition:opacity .35s ease}
-.ws-music .ms-arm-rod{position:absolute;top:50%;left:50%;width:4px;height:132px;background:linear-gradient(90deg,#8c867e,#f5f2ec 48%,#9a948b);border-radius:2px;transform-origin:50% 5px;transform:translate(-50%,-5px) rotate(-6deg);transition:transform .75s cubic-bezier(.32,.05,.24,1);box-shadow:-4px 6px 10px rgba(32,26,20,.22)}
-.ws-music .ms-arm-rod::after{content:"";position:absolute;bottom:-4px;left:50%;transform:translateX(-50%) rotate(22deg);width:12px;height:18px;border-radius:2px;background:#262320;border-bottom:3px solid var(--ms-amber)}
+.ws-music .ms-arm-pivot{position:absolute;top:12px;right:6px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f7f4ee,#8f8980);box-shadow:0 4px 12px rgba(32,26,20,.28);z-index:4;pointer-events:none;transition:opacity .35s ease}
+.ws-music .ms-arm-rod{position:absolute;top:50%;left:50%;width:4px;height:112px;background:linear-gradient(90deg,#8c867e,#f5f2ec 48%,#9a948b);border-radius:2px;transform-origin:50% 5px;transform:translate(-50%,-5px) rotate(-6deg);transition:transform .75s cubic-bezier(.32,.05,.24,1);box-shadow:-4px 6px 10px rgba(32,26,20,.22)}
+.ws-music .ms-arm-rod::after{content:"";position:absolute;bottom:-4px;left:50%;transform:translateX(-50%) rotate(22deg);width:11px;height:16px;border-radius:2px;background:#262320;border-bottom:3px solid var(--ms-amber)}
 .ws-music .ms-deck.spinning .ms-arm-rod{transform:translate(-50%,-5px) rotate(24deg)}
 .ws-music .ms-deck.flipped .ms-arm-pivot{opacity:.16}
 
@@ -125,14 +121,14 @@
   display:grid;
   grid-template-columns:minmax(0,1fr) auto;
   align-items:center;
-  gap:24px;
-  padding-top:4px;
-  min-height:84px;
+  gap:20px;
+  padding-top:0;
+  min-height:68px;
 }
 .ws-music .ms-meta-block>div:first-child{min-width:0}
 .ws-music .ms-title-line{display:flex;align-items:baseline;gap:12px;min-width:0;flex-wrap:nowrap}
 .ws-music .ms-album-title{
-  margin:0;font:400 clamp(24px,3vw,32px)/1.2 var(--ms-serif);color:var(--ms-text);
+  margin:0;font:400 clamp(22px,2.4vw,28px)/1.18 var(--ms-serif);color:var(--ms-text);
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;
 }
 .ws-music .ms-rating{display:inline-flex;align-items:center;gap:4px;flex-shrink:0;white-space:nowrap}
@@ -141,29 +137,29 @@
 .ws-music .ms-rating-star::after{content:"★";position:absolute;inset:0;color:var(--ms-amber);clip-path:inset(0 calc(100% - var(--fill,0%)) 0 0)}
 .ws-music .ms-rating-val{font-size:12px;font-weight:600;color:var(--ms-muted);font-variant-numeric:tabular-nums}
 .ws-music .ms-album-details{
-  margin:6px 0 0;font-size:13.5px;color:var(--ms-muted);line-height:1.5;
+  margin:4px 0 0;font-size:13px;color:var(--ms-muted);line-height:1.45;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
-  height:calc(1.5em * 2);
+  height:calc(1.45em * 2);
 }
 .ws-music .ms-controls{display:flex;align-items:center;gap:16px;flex-wrap:nowrap;flex-shrink:0}
-.ws-music .ms-play{display:inline-flex;align-items:center;gap:8px;background:var(--ms-amber);color:#1f1811;border:0;border-radius:3px;padding:10px 20px;font-size:14px;font-weight:600;cursor:pointer;min-height:42px;transition:background .2s}
+.ws-music .ms-play{display:inline-flex;align-items:center;gap:8px;background:var(--ms-amber);color:#1f1811;border:0;border-radius:3px;padding:9px 18px;font-size:13.5px;font-weight:600;cursor:pointer;min-height:40px;transition:background .2s}
 .ws-music .ms-play:hover{background:#d89a3c}
 .ws-music .ms-led{width:7px;height:7px;border-radius:50%;background:#1f1811;opacity:.35}
 .ws-music .ms-stage.active .ms-led{opacity:1;box-shadow:0 0 0 3px rgba(31,24,17,.2)}
-.ws-music .ms-quiet{background:none;border:0;border-bottom:1px solid var(--ms-rule);padding:6px 2px;font-size:13.5px;color:var(--ms-text);cursor:pointer;min-height:36px}
+.ws-music .ms-quiet{background:none;border:0;border-bottom:1px solid var(--ms-rule);padding:5px 2px;font-size:13px;color:var(--ms-text);cursor:pointer;min-height:34px}
 .ws-music .ms-quiet:hover{color:var(--ms-amber);border-bottom-color:var(--ms-amber)}
 
-/* Overlapping record-crate shelf (Option C) */
-.ws-music .ms-shelf{border-top:1px solid var(--ms-rule);padding-top:22px}
-.ws-music .ms-shelf-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
-.ws-music .ms-shelf-head h2{margin:0;font:400 18px/1.2 var(--ms-serif);color:var(--ms-text)}
-.ws-music .ms-shelf-head p{margin:0;font-size:12.5px;color:var(--ms-muted)}
+/* Overlapping record-crate shelf (Option C, compact single-screen fit) */
+.ws-music .ms-shelf{border-top:1px solid var(--ms-rule);padding-top:12px}
+.ws-music .ms-shelf-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:6px;flex-wrap:wrap}
+.ws-music .ms-shelf-head h2{margin:0;font:400 16px/1.2 var(--ms-serif);color:var(--ms-text)}
+.ws-music .ms-shelf-head p{margin:0;font-size:12px;color:var(--ms-muted)}
 .ws-music .ms-board{
-  position:relative;padding:38px 28px 0;
+  position:relative;padding:24px 24px 0;
   display:flex;align-items:flex-end;justify-content:center;gap:0;
-  min-height:176px;
+  min-height:118px;
   background:transparent;
-  border-bottom:8px solid rgba(112,88,66,.26);
+  border-bottom:7px solid rgba(112,88,66,.26);
   box-shadow:none;
   overflow-x:auto;overflow-y:hidden;
 }
@@ -173,8 +169,8 @@
   pointer-events:none;
 }
 .ws-music .ms-crate{
-  position:relative;flex:0 0 112px;width:112px;height:112px;
-  margin-left:-38px;padding:0;border:0;border-radius:2px;
+  position:relative;flex:0 0 88px;width:88px;height:88px;
+  margin-left:-28px;padding:0;border:0;border-radius:2px;
   background:#d8d0c2;cursor:pointer;overflow:hidden;
   transform-origin:bottom center;
   box-shadow:-6px 0 14px rgba(32,26,20,.22),inset 0 0 0 1px rgba(32,26,20,.1);
@@ -184,28 +180,28 @@
 }
 .ws-music .ms-crate:first-child{margin-left:0}
 .ws-music .ms-crate:hover{
-  transform:translateY(-10px);
+  transform:translateY(-8px);
   filter:brightness(1) saturate(1);
   z-index:4;
 }
 .ws-music .ms-crate[aria-pressed=true]{
   z-index:6;
-  transform:translateY(-16px) scale(1.08);
+  transform:translateY(-12px) scale(1.08);
   filter:brightness(1) saturate(1);
-  box-shadow:0 14px 26px rgba(32,26,20,.28),0 0 0 1.5px var(--ms-amber);
+  box-shadow:0 12px 22px rgba(32,26,20,.28),0 0 0 1.5px var(--ms-amber);
 }
 .ws-music .ms-crate-cover{
-  display:block;width:112px;height:112px;max-width:none;object-fit:cover;
+  display:block;width:88px;height:88px;max-width:none;object-fit:cover;
   pointer-events:none;
 }
 .ws-music .ms-crate-fallback{
-  display:grid;place-items:center;width:100%;height:100%;padding:10px;
-  text-align:center;font:600 12px/1.3 var(--ms-serif);color:var(--ms-text);
-  background:var(--ms-crate-bg,#342a22);
+  display:grid;place-items:center;width:100%;height:100%;padding:8px;
+  text-align:center;font:600 11px/1.25 var(--ms-serif);color:var(--ms-text);
+  background:var(--ms-crate-bg,#d8d0c2);
 }
 .ws-music .ms-shelf-legend{
-  margin-top:14px;padding-bottom:6px;display:flex;justify-content:space-between;align-items:baseline;
-  font-size:12px;color:var(--ms-muted);gap:12px;flex-wrap:wrap;line-height:1.4;
+  margin-top:8px;padding-bottom:2px;display:flex;justify-content:space-between;align-items:baseline;
+  font-size:11.5px;color:var(--ms-muted);gap:12px;flex-wrap:wrap;line-height:1.4;
 }
 
 /* Archive & Diary */
