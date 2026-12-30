@@ -66,12 +66,27 @@
 .ws-music .ms-deck{
   position:relative;width:min(100%,560px);height:268px;
   display:flex;align-items:center;justify-content:center;
-  transition:transform .42s cubic-bezier(.22,1,.36,1),opacity .22s ease;
 }
-.ws-music .ms-deck.swapping-out{opacity:0;transform:translateY(28px) scale(.965)}
-.ws-music .ms-deck.swapping-in{opacity:0;transform:translateY(34px) scale(.97);transition:none}
-.ws-music .ms-deck.swapping-out .ms-platter,
-.ws-music .ms-deck.swapping-in .ms-platter{transform:translateX(-76px) scale(.95)}
+@keyframes ms-drop-out{
+  from{opacity:1;transform:translateY(0) scale(1)}
+  to{opacity:0;transform:translateY(34px) scale(.95)}
+}
+@keyframes ms-rise-in{
+  from{opacity:0;transform:translateY(38px) scale(.95)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes ms-disc-tuck{
+  from{transform:translateX(0) scale(1)}
+  to{transform:translateX(-88px) scale(.94)}
+}
+@keyframes ms-disc-pull{
+  0%{transform:translateX(-92px) scale(.94)}
+  100%{transform:translateX(0) scale(1)}
+}
+.ws-music .ms-deck.swapping-out{animation:ms-drop-out .22s cubic-bezier(.4,0,1,1) forwards}
+.ws-music .ms-deck.swapping-out .ms-platter{animation:ms-disc-tuck .22s ease-in forwards}
+.ws-music .ms-deck.swapping-in{animation:ms-rise-in .46s cubic-bezier(.22,1,.36,1) both}
+.ws-music .ms-deck.swapping-in .ms-platter{animation:ms-disc-pull .56s cubic-bezier(.22,1,.36,1) .05s both}
 
 .ws-music .ms-sleeve-wrap{position:relative;width:248px;height:248px;margin-right:144px;perspective:1400px;z-index:3;flex-shrink:0}
 .ws-music .ms-sleeve{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.24,.88,.3,1.04);cursor:pointer}
@@ -278,5 +293,5 @@ dialog.ws-music-dialog .ms-seg button[aria-pressed=true]{background:#fff;color:v
   .ws-music-dialog .ms-row2{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){
-  .ws-music,.ws-music .ms-deck,.ws-music .ms-sleeve,.ws-music .ms-platter,.ws-music .ms-arm-rod,.ws-music .ms-crate,.ws-music .ms-stage-glow{transition:none!important}
+  .ws-music,.ws-music .ms-deck,.ws-music .ms-sleeve,.ws-music .ms-platter,.ws-music .ms-arm-rod,.ws-music .ms-crate,.ws-music .ms-stage-glow{transition:none!important;animation:none!important}
 }
