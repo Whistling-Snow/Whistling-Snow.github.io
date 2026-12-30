@@ -8,7 +8,8 @@ const safeHttps=u=>{try{const p=new URL(String(u||''));return p.protocol==='http
 const neteaseSearchUrl=a=>'https://music.163.com/#/search/m/?s='+encodeURIComponent([a.title,a.artist].filter(Boolean).join(' '))+'&type=10';
 const listenInfo=(a,tr)=>{const custom=safeHttps(a.listen_url);if(custom){const label=/163\.com/.test(custom)?tr('在网易云音乐听','Listen on NetEase'):/apple\.com/.test(custom)?tr('在 Apple Music 听','Listen on Apple Music'):/spotify\.com/.test(custom)?tr('在 Spotify 听','Listen on Spotify'):tr('去外部平台收听','Listen externally');return {url:custom,label}}return {url:neteaseSearchUrl(a),label:tr('在网易云音乐搜索','Search on NetEase')}};
 const visText=(v,tr)=>v==='friends'?tr('仅好友可见','Friends only'):v==='private'?tr('仅自己可见','Private'):tr('公开收藏','Public');
-const formatDetails=(a,tr)=>{const parts=[a.artist];if(a.release_year)parts.push(tr(a.release_year+' 年',String(a.release_year)));if(a.runtime_minutes)parts.push(tr(a.runtime_minutes+' 分钟',a.runtime_minutes+' min'));if(a.personal_rating!=null)parts.push(tr('评分 '+(Number(a.personal_rating)/2).toFixed(1)+' / 5','Rated '+(Number(a.personal_rating)/2).toFixed(1)+' / 5'));if(a.visibility&&a.visibility!=='public')parts.push(visText(a.visibility,tr));return parts.filter(Boolean).join(tr('，',', '))};
+const formatDetails=(a,tr)=>{const parts=[a.artist];if(a.release_year)parts.push(tr(a.release_year+' 年',String(a.release_year)));if(a.runtime_minutes)parts.push(tr(a.runtime_minutes+' 分钟',a.runtime_minutes+' min'));if(a.visibility&&a.visibility!=='public')parts.push(visText(a.visibility,tr));return parts.filter(Boolean).join(tr(' · ',' · '))};
+const renderStars=(val)=>{const wrap=el('span','ms-rating');if(val==null){wrap.hidden=true;return wrap}const v=Number(val),stars=el('span','ms-rating-stars');stars.setAttribute('aria-hidden','true');for(let i=1;i<=5;i++){const s=el('span','ms-rating-star','★');s.style.setProperty('--fill',Math.max(0,Math.min(100,(v/2-i+1)*100))+'%');stars.append(s)}wrap.append(stars,el('span','ms-rating-val',(v/2).toFixed(1)));wrap.setAttribute('aria-label',(v/2).toFixed(1)+' / 5');return wrap};
 const formatSpineInk=hex=>{const s=String(hex||'').replace('#','');if(!/^[0-9a-f]{6}$/i.test(s))return '#f0ebe2';const r=parseInt(s.slice(0,2),16),g=parseInt(s.slice(2,4),16),b=parseInt(s.slice(4,6),16);return (0.299*r+0.587*g+0.114*b)>165?'#211c15':'#f2ece2'};
 const hexToTint=hex=>{const s=String(hex||'').replace('#','');if(!/^[0-9a-f]{6}$/i.test(s))return 'rgba(66,98,122,.42)';const r=parseInt(s.slice(0,2),16),g=parseInt(s.slice(2,4),16),b=parseInt(s.slice(4,6),16);return `rgba(${r},${g},${b},.42)`};
 function coverImg(url,alt){const safe=safeHttps(url);if(!safe)return null;const im=el('img');im.src=safe;im.alt=alt;im.loading='lazy';im.decoding='async';im.referrerPolicy='no-referrer';im.onerror=()=>im.remove();return im}
@@ -103,11 +104,13 @@ function connect({db,main,tr,canEdit=()=>false,guest=()=>null,friendPreview=()=>
       return end;
     }
 
-    // Room view (Prototype 03)
-    const stage=el('section','ms-stage'),deck=el('div','ms-deck');
+    // Room view (Prototype 03 adapted to seamless site paper + cover-derived label & glow + slide swap)
+    const stage=el('section','ms-stage'),stageGlow=el('div','ms-stage-glow'),deck=el('div','ms-deck');
+    stageGlow.setAttribute('aria-hidden','true');
     const platter=el('div','ms-platter');platter.title=tr('点击放下或抬起唱针','Click to drop or lift needle');
-    const rim=el('div','ms-rim'),disc=el('div','ms-disc'),label=el('div','ms-label'),labelName=el('span','ms-label-name'),labelRpm=el('span','ms-label-rpm','33⅓ RPM'),hole=el('div','ms-hole');
-    label.append(labelName,labelRpm);disc.append(label,hole);platter.append(rim,disc);
+    const rim=el('div','ms-rim'),disc=el('div','ms-disc'),label=el('div','ms-label'),labelArtHost=el('span'),labelScrim=el('span','ms-label-scrim'),labelName=el('span','ms-label-name'),labelRpm=el('span','ms-label-rpm','33⅓ RPM'),hole=el('div','ms-hole');
+    labelScrim.setAttribute('aria-hidden','true');
+    label.append(labelArtHost,labelScrim,labelName,labelRpm);disc.append(label,hole);platter.append(rim,disc);
     const arm=el('div','ms-arm-pivot');arm.setAttribute('aria-hidden','true');arm.append(el('div','ms-arm-rod'));
 
     const sleeveWrap=el('div','ms-sleeve-wrap'),sleeve=el('div','ms-sleeve');sleeve.title=tr('点击翻看封底手记','Click to flip for liner notes');
@@ -119,14 +122,15 @@ function connect({db,main,tr,canEdit=()=>false,guest=()=>null,friendPreview=()=>
     back.append(backHead,backTracks,backNote,backFoot);sleeve.append(front,back);sleeveWrap.append(sleeve);
     deck.append(platter,arm,sleeveWrap);
 
-    const metaBlock=el('div','ms-meta-block'),metaText=el('div'),albumTitle=el('h2','ms-album-title'),albumDetails=el('p','ms-album-details');metaText.append(albumTitle,albumDetails);
+    const metaBlock=el('div','ms-meta-block'),metaText=el('div'),titleLine=el('div','ms-title-line'),albumTitle=el('h2','ms-album-title'),albumRatingHost=el('span'),albumDetails=el('p','ms-album-details');
+    titleLine.append(albumTitle,albumRatingHost);metaText.append(titleLine,albumDetails);
     const controls=el('div','ms-controls');
     const playBtn=btn('',null,'ms-play'),led=el('span','ms-led'),playText=el('span','',tr('放下唱针','Play'));playBtn.append(led,playText);
     const flipBtn=btn(tr('翻看封底','Flip sleeve'),()=>toggleFlip(),'ms-quiet');
     const randBtn=btn(tr('随机抽一张','Surprise me'),()=>pickRandom(),'ms-quiet');
     const editBtn=btn(tr('编辑唱片','Edit'),()=>{if(activeAlbum)openStudio('edit',activeAlbum.id)},'ms-quiet');editBtn.dataset.msOwner='';editBtn.hidden=!canEdit();
     controls.append(playBtn,flipBtn,randBtn,editBtn);metaBlock.append(metaText,controls);
-    stage.append(deck,metaBlock);
+    stage.append(stageGlow,deck,metaBlock);
 
     const shelf=el('section','ms-shelf'),shelfHead=el('div','ms-shelf-head');
     shelfHead.append(el('h2','',tr('唱片架','Record shelf')),el('p','',tr('点任意一张放到唱盘上','Pick any sleeve to spin')));
@@ -134,8 +138,9 @@ function connect({db,main,tr,canEdit=()=>false,guest=()=>null,friendPreview=()=>
     shelf.append(shelfHead,board,legend);
     host.append(status,stage,shelf);stage.hidden=shelf.hidden=true;
 
-    let rows=[],activeAlbum=null,spinning=false,flipped=false,angle=0,velocity=0,lastTs=0;
+    let rows=[],activeAlbum=null,spinning=false,flipped=false,angle=0,velocity=0,lastTs=0,swapTimer=0;
     const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+    signal.addEventListener('abort',()=>clearTimeout(swapTimer),{once:true});
     function tick(ts){
       if(signal.aborted)return;
       if(!lastTs)lastTs=ts;
@@ -157,27 +162,58 @@ function connect({db,main,tr,canEdit=()=>false,guest=()=>null,friendPreview=()=>
     function toggleFlip(){flipped=!flipped;sync()}
     function pickRandom(){if(rows.length<2)return;const pool=rows.filter(r=>r.id!==activeAlbum?.id);const pick=pool[Math.floor(Math.random()*pool.length)];spinning=true;select(pick)}
 
-    function select(a){
+    function applyAlbum(a){
       activeAlbum=a;flipped=false;
-      const spineHex=/^#[0-9a-f]{6}$/i.test(a.spine_color||'')?a.spine_color:'#33485a';
-      host.style.setProperty('--ms-tint',hexToTint(spineHex));
+      const spineHex=/^#[0-9a-f]{6}$/i.test(a.spine_color||'')?a.spine_color:'#8a6f4e';
+      const coverUrl=safeHttps(a.cover_url);
       label.style.setProperty('--ms-label-bg',spineHex);
-      label.style.setProperty('--ms-label-ink',formatSpineInk(spineHex));
+      labelArtHost.replaceChildren();
+      stageGlow.replaceChildren();
+      if(coverUrl){
+        const lImg=el('img','ms-label-art');lImg.src=coverUrl;lImg.alt='';lImg.referrerPolicy='no-referrer';lImg.onerror=()=>lImg.remove();
+        labelArtHost.append(lImg);
+        const gImg=el('img');gImg.src=coverUrl;gImg.alt='';gImg.referrerPolicy='no-referrer';gImg.onerror=()=>gImg.remove();
+        stageGlow.append(gImg);
+      }
       labelName.textContent=a.title;
       front.replaceChildren();const im=coverImg(a.cover_url,a.title);front.append(im||el('span','ms-cover-fallback',a.title));
-      albumTitle.textContent=a.title;albumDetails.textContent=formatDetails(a,tr);
-      backTitle.textContent=a.title;backSub.textContent=[a.artist,a.release_year||'',a.runtime_minutes?a.runtime_minutes+' min':''].filter(Boolean).join(tr('，',', '));
+      albumTitle.textContent=a.title;
+      albumRatingHost.replaceChildren(renderStars(a.personal_rating));
+      albumDetails.textContent=formatDetails(a,tr);
+      backTitle.textContent=a.title;backSub.textContent=[a.artist,a.release_year||'',a.runtime_minutes?a.runtime_minutes+' min':''].filter(Boolean).join(tr(' · ',' · '));
       backTracks.replaceChildren();
       const tracks=normalizeTracks(a.tracks);
       if(tracks.length){for(const t of tracks){const li=el('li');li.append(el('span','',t.no+' '+t.title),el('time','',t.duration));backTracks.append(li)}}
       else backTracks.append(el('li','',tr('未录入曲目表','No tracklist recorded')));
-      backNote.textContent=a.latest_note||tr('还没有聆听手记。','No listening note yet.');
+      backNote.textContent=a.latest_note||tr('还没有写下感受。','No note yet.');
       const liInfo=listenInfo(a,tr);backLink.href=liInfo.url;backLink.textContent=liInfo.label;
       backVis.textContent=visText(a.visibility,tr);
       legCur.textContent=tr('当前选中：'+a.title+'（'+a.artist+'）',a.title+' — '+a.artist);
       legCnt.textContent=tr('共 '+rows.length+' 张唱片',rows.length+' albums');
       for(const b of board.children)b.setAttribute('aria-pressed',String(b.dataset.id===String(a.id)));
       sync();
+    }
+
+    function select(a){
+      if(!a)return;
+      if(!activeAlbum||activeAlbum.id===a.id||reduced()){applyAlbum(a);return}
+      const oldIdx=rows.findIndex(x=>x.id===activeAlbum.id);
+      const newIdx=rows.findIndex(x=>x.id===a.id);
+      const dir=newIdx>=oldIdx?'right':'left';
+      clearTimeout(swapTimer);
+      deck.classList.remove('swapping-in-left','swapping-in-right','swapping-out-left','swapping-out-right');
+      deck.classList.add('swapping-out-'+dir);
+      swapTimer=setTimeout(()=>{
+        if(signal.aborted)return;
+        applyAlbum(a);
+        deck.classList.remove('swapping-out-left','swapping-out-right');
+        deck.classList.add('swapping-in-'+dir);
+        requestAnimationFrame(()=>{
+          requestAnimationFrame(()=>{
+            deck.classList.remove('swapping-in-left','swapping-in-right');
+          });
+        });
+      },170);
     }
 
     function renderShelf(){
