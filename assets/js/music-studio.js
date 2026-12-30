@@ -4,7 +4,6 @@ const m=window.WhistlingSnowModules;
 const el=(tag,cls='',text='')=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined&&text!==null&&text!=='')n.textContent=text;return n};
 const btn=(label,fn,cls='')=>{const b=el('button',cls,label);b.type='button';b.addEventListener('click',fn);return b};
 const safeHttps=u=>{try{const p=new URL(String(u||'').trim());return p.protocol==='https:'?p.href:''}catch{return ''}};
-const SPINE_PRESETS=[['#33485a','雾蓝'],['#8c5a3e','胡桃'],['#3c5746','松绿'],['#733e50','莓红'],['#4c6d73','海青'],['#7a6646','旧纸'],['#2e3b56','夜靛'],['#9a8968','暖麦']];
 
 function open({db,tr,canEdit,mode='add',albumId=null}){
   if(!canEdit()||!db)return;
@@ -16,7 +15,7 @@ function open({db,tr,canEdit,mode='add',albumId=null}){
   dlg.append(status);
 
   const searchForm=el('form','ms-row2');
-  const qInput=el('input');qInput.type='search';qInput.maxLength=120;qInput.placeholder=tr('搜专辑或歌手（如 范特西 / 周杰伦）','Search album or artist');
+  const qInput=el('input');qInput.type='search';qInput.maxLength=200;qInput.placeholder=tr('搜「歌手 专辑名」或粘 Apple Music 链接（如 frank ocean / 周杰伦）','Search "artist album" or paste an Apple Music link');
   const qBtn=el('button','ms-btn ms-btn-primary',tr('搜索','Search'));qBtn.type='submit';
   searchForm.append(qInput,qBtn);
   const results=el('div','ms-results');
@@ -76,29 +75,10 @@ function open({db,tr,canEdit,mode='add',albumId=null}){
   vField.append(vSeg);setVis('public');
   makePair(rField,vField);
 
-  // Spine color swatches + custom picker
-  let spineVal='#33485a';
-  const sField=el('div','ms-field');sField.append(el('span','',tr('唱片底色（无封面时使用）','Spine tint (fallback)')));
-  const sWrap=el('div','ms-swatches'),swatchBtns=[];
-  const sCustom=el('input','ms-swatch-custom');sCustom.type='color';sCustom.value=spineVal;sCustom.title=tr('自定义颜色','Custom color');sCustom.setAttribute('aria-label',tr('自定义颜色','Custom color'));
-  const setSpine=hex=>{
-    spineVal=/^#[0-9a-f]{6}$/i.test(hex||'')?hex.toLowerCase():'#33485a';
-    sCustom.value=spineVal;
-    for(const [h,b] of swatchBtns)b.setAttribute('aria-pressed',String(h.toLowerCase()===spineVal));
-  };
-  for(const [hex,name] of SPINE_PRESETS){
-    const b=btn('',()=>setSpine(hex),'ms-swatch');b.style.background=hex;b.title=name;b.setAttribute('aria-label',name);
-    swatchBtns.push([hex,b]);sWrap.append(b);
-  }
-  sCustom.addEventListener('input',()=>setSpine(sCustom.value));
-  sWrap.append(sCustom);sField.append(sWrap);setSpine('#33485a');
-  const [dl,fDate]=wrap(tr('聆听日期（可选）','Listened on (optional)'),'input',{type:'date'});
-  makePair(sField,dl);
-
   const fTracks=makeField(tr('曲目表（每行一首，可选格式：歌名 | 4:12）','Tracklist (one per line, optional: Title | 4:12)'),'textarea',{maxlength:'3000'});
-  const fNote=makeField(tr('聆听手记（可选）','Listening note (optional)'),'textarea',{maxlength:'2000',placeholder:tr('写下听这张专辑时的感觉…','Write what this album felt like…')});
+  const fNote=makeField(tr('写一句感受（可选）','Short note (optional)'),'textarea',{maxlength:'2000',placeholder:tr('写下听这张专辑时的感觉…','Write what this album felt like…')});
 
-  let currentUpdatedAt=null,currentSourceId=null,deleteArmed=false,deleteTimer=0;
+  let currentUpdatedAt=null,currentSourceId=null,currentSpineColor='#33485a',deleteArmed=false,deleteTimer=0;
   const actions=el('div','ms-d-actions');
   const saveBtn=el('button','ms-btn ms-btn-primary',tr('保存唱片','Save album'));saveBtn.type='submit';
   actions.append(saveBtn);
@@ -149,11 +129,11 @@ function open({db,tr,canEdit,mode='add',albumId=null}){
       runtime_minutes:fMin.value?Number(fMin.value):null,
       cover_url:safeHttps(fCover.value)||null,
       listen_url:safeHttps(fListen.value)||null,
-      spine_color:spineVal||'#33485a',
+      spine_color:currentSpineColor||'#33485a',
       personal_rating:ratingVal,
       visibility:visVal||'public',
       tracks:parseTracksText(fTracks.value),
-      log_date:fDate.value||null,
+      log_date:null,
       log_note:fNote.value.trim()
     };
     saveBtn.disabled=true;status.textContent=tr('正在保存…','Saving…');
@@ -171,12 +151,12 @@ function open({db,tr,canEdit,mode='add',albumId=null}){
       const {data,error}=await db.rpc('ws_music_catalog_v1',{p_query:'',p_offset:0,p_limit:100,p_owner_view:true,p_token:null,p_friend_preview:false});
       const a=!error&&(data||[]).find(x=>x.id===albumId);
       if(!a){status.textContent=tr('未找到这张唱片。','Album not found.');return}
-      currentUpdatedAt=a.updated_at;currentSourceId=a.source_id||null;
+      currentUpdatedAt=a.updated_at;currentSourceId=a.source_id||null;currentSpineColor=a.spine_color||'#33485a';
       fTitle.value=a.title||'';fArtist.value=a.artist||'';fYear.value=a.release_year||'';fMin.value=a.runtime_minutes||'';
       fCover.value=a.cover_url||'';fCover.oninput();fListen.value=a.listen_url||'';
       setRating(a.personal_rating==null?null:Number(a.personal_rating));setVis(a.visibility||'public');
-      setSpine(a.spine_color||'#33485a');fTracks.value=tracksToText(a.tracks);
-      status.textContent=tr('编辑后点「保存唱片」。填了聆听日期或手记会追加一条新记录。','Edit and save. Adding a date or note appends a new diary entry.');
+      fTracks.value=tracksToText(a.tracks);
+      status.textContent=tr('编辑后点「保存唱片」。填了感受会追加一条新记录。','Edit and save. Writing a note appends a new diary entry.');
     })();
   }
 

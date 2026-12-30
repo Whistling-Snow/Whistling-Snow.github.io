@@ -194,7 +194,7 @@ function connect({db,main,tr,canEdit=()=>false,guest=()=>null,friendPreview=()=>
         const body=el('span','ms-spine-body');
         const artUrl=safeHttps(a.cover_url);
         if(artUrl){
-          const art=el('img','ms-spine-art');art.src=artUrl;art.alt='';art.loading='lazy';art.decoding='async';art.referrerPolicy='no-referrer';art.setAttribute('aria-hidden','true');art.onerror=()=>art.remove();
+          const art=el('img','ms-spine-art');art.src=artUrl;art.alt='';art.width=40;art.height=226;art.loading='lazy';art.decoding='async';art.referrerPolicy='no-referrer';art.setAttribute('aria-hidden','true');art.onerror=()=>art.remove();
           body.append(art);
         }
         const scrim=el('span','ms-spine-scrim');scrim.setAttribute('aria-hidden','true');
