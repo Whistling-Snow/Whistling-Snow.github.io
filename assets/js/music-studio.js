@@ -39,17 +39,61 @@ function open({db,tr,canEdit,mode='add',albumId=null}){
   form.append(cl,ll);
   fCover.oninput=()=>{const s=safeHttps(fCover.value);preview.hidden=!s;if(s)preview.src=s};
 
-  const [rl,fRating]=wrap(tr('我的评分（可选）','My rating (optional)'),'select');
-  fRating.append(el('option','',tr('未评分','Unrated')));fRating.lastChild.value='';
-  for(let v=10;v>=1;v--){const o=el('option','',(v/2).toFixed(v%2?1:0)+' / 5');o.value=String(v);fRating.append(o)}
-  const [vl,fVis]=wrap(tr('谁可以看到','Visibility'),'select');
-  for(const [val,lbl] of [['public',tr('公开收藏','Public')],['friends',tr('仅好友可见','Friends only')],['private',tr('仅自己可见','Private')]]){const o=el('option','',lbl);o.value=val;fVis.append(o)}
-  makePair(rl,vl);
+  // Half-star interactive rating (1..10 stored, displayed as 0.5..5.0)
+  let ratingVal=null;
+  const rField=el('div','ms-field');rField.append(el('span','',tr('我的评分（可选）','My rating (optional)')));
+  const rWrap=el('div','ms-stars-wrap'),rStars=el('div','ms-stars'),rText=el('span','ms-star-val',tr('未评分','Unrated'));
+  const rClear=btn(tr('清除','Clear'),()=>setRating(null),'ms-star-clear');
+  const starBtns=[];
+  const paintStars=val=>{
+    const v=val==null?0:Number(val);
+    starBtns.forEach((sb,idx)=>{
+      const fill=Math.max(0,Math.min(100,(v/2-idx)*100));
+      sb.style.setProperty('--fill',fill+'%');
+    });
+    rText.textContent=val==null?tr('未评分','Unrated'):(v/2).toFixed(v%2?1:0)+' / 5';
+    rClear.hidden=val==null;
+  };
+  const setRating=val=>{ratingVal=val==null?null:Math.max(1,Math.min(10,Number(val)));paintStars(ratingVal)};
+  for(let i=0;i<5;i++){
+    const sb=el('button','ms-star');sb.type='button';sb.setAttribute('aria-label',tr(`评分 ${i+1} 星`,`Rate ${i+1} stars`));
+    const halfFromEvent=ev=>{const r=sb.getBoundingClientRect();return (ev.clientX-r.left<r.width/2)?i*2+1:i*2+2};
+    sb.addEventListener('pointermove',ev=>paintStars(halfFromEvent(ev)));
+    sb.addEventListener('click',ev=>{const next=halfFromEvent(ev);setRating(next===ratingVal?null:next)});
+    starBtns.push(sb);rStars.append(sb);
+  }
+  rStars.addEventListener('pointerleave',()=>paintStars(ratingVal));
+  rWrap.append(rStars,rText,rClear);rField.append(rWrap);paintStars(null);
 
-  const [sl,fSpine]=wrap(tr('书脊配色','Spine color'),'select');
-  for(const [hex,name] of SPINE_PRESETS){const o=el('option','',name+' ('+hex+')');o.value=hex;fSpine.append(o)}
+  // Visibility segmented toggle
+  let visVal='public';
+  const vField=el('div','ms-field');vField.append(el('span','',tr('谁可以看到','Visibility')));
+  const vSeg=el('div','ms-seg'),visBtns=[];
+  const setVis=v=>{visVal=['public','friends','private'].includes(v)?v:'public';for(const [val,b] of visBtns)b.setAttribute('aria-pressed',String(val===visVal))};
+  for(const [val,lbl] of [['public',tr('公开','Public')],['friends',tr('仅好友','Friends')],['private',tr('仅自己','Private')]]){
+    const b=btn(lbl,()=>setVis(val));visBtns.push([val,b]);vSeg.append(b);
+  }
+  vField.append(vSeg);setVis('public');
+  makePair(rField,vField);
+
+  // Spine color swatches + custom picker
+  let spineVal='#33485a';
+  const sField=el('div','ms-field');sField.append(el('span','',tr('唱片底色（无封面时使用）','Spine tint (fallback)')));
+  const sWrap=el('div','ms-swatches'),swatchBtns=[];
+  const sCustom=el('input','ms-swatch-custom');sCustom.type='color';sCustom.value=spineVal;sCustom.title=tr('自定义颜色','Custom color');sCustom.setAttribute('aria-label',tr('自定义颜色','Custom color'));
+  const setSpine=hex=>{
+    spineVal=/^#[0-9a-f]{6}$/i.test(hex||'')?hex.toLowerCase():'#33485a';
+    sCustom.value=spineVal;
+    for(const [h,b] of swatchBtns)b.setAttribute('aria-pressed',String(h.toLowerCase()===spineVal));
+  };
+  for(const [hex,name] of SPINE_PRESETS){
+    const b=btn('',()=>setSpine(hex),'ms-swatch');b.style.background=hex;b.title=name;b.setAttribute('aria-label',name);
+    swatchBtns.push([hex,b]);sWrap.append(b);
+  }
+  sCustom.addEventListener('input',()=>setSpine(sCustom.value));
+  sWrap.append(sCustom);sField.append(sWrap);setSpine('#33485a');
   const [dl,fDate]=wrap(tr('聆听日期（可选）','Listened on (optional)'),'input',{type:'date'});
-  makePair(sl,dl);
+  makePair(sField,dl);
 
   const fTracks=makeField(tr('曲目表（每行一首，可选格式：歌名 | 4:12）','Tracklist (one per line, optional: Title | 4:12)'),'textarea',{maxlength:'3000'});
   const fNote=makeField(tr('聆听手记（可选）','Listening note (optional)'),'textarea',{maxlength:'2000',placeholder:tr('写下听这张专辑时的感觉…','Write what this album felt like…')});
@@ -105,9 +149,9 @@ function open({db,tr,canEdit,mode='add',albumId=null}){
       runtime_minutes:fMin.value?Number(fMin.value):null,
       cover_url:safeHttps(fCover.value)||null,
       listen_url:safeHttps(fListen.value)||null,
-      spine_color:fSpine.value||'#33485a',
-      personal_rating:fRating.value?Number(fRating.value):null,
-      visibility:fVis.value||'public',
+      spine_color:spineVal||'#33485a',
+      personal_rating:ratingVal,
+      visibility:visVal||'public',
       tracks:parseTracksText(fTracks.value),
       log_date:fDate.value||null,
       log_note:fNote.value.trim()
@@ -130,8 +174,8 @@ function open({db,tr,canEdit,mode='add',albumId=null}){
       currentUpdatedAt=a.updated_at;currentSourceId=a.source_id||null;
       fTitle.value=a.title||'';fArtist.value=a.artist||'';fYear.value=a.release_year||'';fMin.value=a.runtime_minutes||'';
       fCover.value=a.cover_url||'';fCover.oninput();fListen.value=a.listen_url||'';
-      fRating.value=a.personal_rating==null?'':String(a.personal_rating);fVis.value=a.visibility||'public';
-      fSpine.value=a.spine_color||'#33485a';fTracks.value=tracksToText(a.tracks);
+      setRating(a.personal_rating==null?null:Number(a.personal_rating));setVis(a.visibility||'public');
+      setSpine(a.spine_color||'#33485a');fTracks.value=tracksToText(a.tracks);
       status.textContent=tr('编辑后点「保存唱片」。填了聆听日期或手记会追加一条新记录。','Edit and save. Adding a date or note appends a new diary entry.');
     })();
   }
