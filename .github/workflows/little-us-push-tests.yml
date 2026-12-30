@@ -15,4 +15,5 @@ jobs:
         with:
           node-version: '22'
       - run: node little-us/push-crypto.test.mjs
+      - run: node little-us/release-v043.test.cjs
       - run: node little-us/build-cloudflare.cjs
