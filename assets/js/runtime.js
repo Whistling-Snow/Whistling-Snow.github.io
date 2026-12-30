@@ -377,6 +377,7 @@ window.addEventListener('pagehide',()=>{if(modules.config.commentsEnabled){comme
 setInterval(()=>comments.refresh(),30000);
 notes.sync();
 modules.collectionPublic?.connect({db,main,tr,canEdit:()=>owner&&viewMode==='owner',guest:()=>!owner&&guestActive?guestToken:null,friendPreview:()=>owner&&viewMode==='friend',openQuick:openCollectionQuick});
+modules.musicPublic?.connect({db,main,tr,canEdit:()=>owner&&viewMode==='owner',guest:()=>!owner&&guestActive?guestToken:null,friendPreview:()=>owner&&viewMode==='friend'});
 ensureSnowFooter();if(db){let authCheckTimer=null,authNeedsRefresh=false,seenRevision=-1;
  identity.subscribe(({id,hasSession,revision})=>{if(seenRevision!==revision){++authRun;seenRevision=revision}if(ownerUid!==id){privateLetters?.clear();privateBadge?.clear();comments?.clear();if(owner){owner=false;viewMode='owner';purgeRestricted();clearMedia();if(dialog.open)dialog.close();authNeedsRefresh=true}ownerUid=id}analytics.authChanged(hasSession);clearTimeout(authCheckTimer);const skip=authBusy();authCheckTimer=setTimeout(()=>{authCheckTimer=null;if(authNeedsRefresh){authNeedsRefresh=false;updateIdentity();refreshPublic(false)}if(!skip)void checkSession()},0)});
  refreshPublic();analytics.route();if(seenRevision<0)void checkSession()}else if(location.hash.toLowerCase()==='#journal'&&document.documentElement.dataset.wsEdition==='atelier'){void refreshPublic(false)}

@@ -46,7 +46,7 @@ function connect({db,main,tr,canEdit=()=>false,guest=()=>null,friendPreview=()=>
    const grid=el('div','cc-rooms');
    for(const [kind,no,name,desc,url] of [
     ['cinema','01 / CINEMA',tr('电影馆','Cinema.'),tr('私人放映厅 · 电影档案 · 观影手记','Screening room · Archive · Diary'),'#collection/cinema'],
-    ['music','02 / MUSIC',tr('音乐馆','Music.'),tr('待开放 · Coming Soon','Coming Soon'),null],
+    ['music','02 / MUSIC',tr('音乐馆','Music.'),tr('唱片室 · 全部唱片 · 聆听手记','Listening room · Archive · Diary'),'#collection/music'],
     ['library','03 / LIBRARY',tr('藏书馆','Library.'),tr('待开放 · Coming Soon','Coming Soon'),null]
    ]){
     const room=url?link('',url,'cc-room cc-room-'+kind):el('section','cc-room cc-room-'+kind+' cc-future');
